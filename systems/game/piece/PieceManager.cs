@@ -22,20 +22,22 @@ public static partial class PieceManager {
 
         return PieceId.None;
     }
-    public static int[] GetPiecePositionsOfType(ulong PieceUlong) {
+    public static ulong[] SplitPieceUlongintoBitmasks(ulong PieceUlong) {
         // Converts a Piece Ulong to an int[] of Positions
-        List<int> PiecePositions = new();
+        List<ulong> PieceBitmasks = new();
 
         ulong Pieces = PieceUlong;
 
         while (Pieces != 0) {
             int pos = BitOperations.TrailingZeroCount(Pieces);
-            PiecePositions.Add(pos);
 
-            Pieces &= ~(1UL << pos);
+            ulong Bitmask = 1UL << pos;
+            PieceBitmasks.Add(Bitmask);
+
+            Pieces &= ~Bitmask;
         }
 
-        return PiecePositions.ToArray();
+        return PieceBitmasks.ToArray();
     }
     public static MoveType GetMoveType(PieceId PieceID) {
         return (MoveType)((int)PieceID % 6);

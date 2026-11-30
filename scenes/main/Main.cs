@@ -26,7 +26,7 @@ public partial class Main : Node2D {
     // --- Public Vars ---
     // --- Private Vars ---
 
-    // Selected Piece Vars
+    // * Selected Piece Vars
     private ulong SelectedPieceMoves = 0;
     private int SelectedTileInt = 0;
     private PieceId SelectedPieceId = 0;
@@ -39,12 +39,11 @@ public partial class Main : Node2D {
     // * Gamestate Vars
     private GameState CurrentGameState = GameState.Loading;
     private GameData GameData = new();
-    // private PieceColor TurnColor = PieceColor.White;
-    // Obj Vars
+    // * Obj Vars
     private Player PlayerObj;
     private Camera2D CamObj;
     private Renderer RendererObj;
-    // Animation Vars
+    // * Animation Vars
     private float HoverAnimSpeedMod = 10;
     // --- Override Funcs ---
     public override void _Ready() {
@@ -67,8 +66,6 @@ public partial class Main : Node2D {
             Name = "RendererObj",
         };
         this.AddChild(RendererObj);
-
-        // ResetGame();
 
         CurrentGameState = GameState.NoSelection;
 
@@ -208,11 +205,6 @@ public partial class Main : Node2D {
 
         GameData.TurnCount += 1;
 
-        // GameData.WhiteOccupations = DataManager.MakeOccupationBoard(TeamColor.White, GameData.Bitboard);
-        // GameData.BlackOccupations = DataManager.MakeOccupationBoard(TeamColor.Black, GameData.Bitboard);
-
-        // (GameData.PieceMoves, GameData.ThreatenedTiles) = MoveManager.MakePieceMoves(GameData.Bitboard, GameData.TurnColor, GameData.AllOccupations, GameData.WhiteOccupations, GameData.BlackOccupations);
-
         if (GameData.InCheck) {
             GD.Print("GAMESTATE- ", GameData.TurnColor, "'s King is in Check");
         }
@@ -241,9 +233,5 @@ public partial class Main : Node2D {
             }
             RendererObj.UpdateTileStates(TileStates);
         }
-    }
-    private void ResetGame() {
-        // Resets Game to Starting State
-        GameData = new();
     }
 }
