@@ -102,11 +102,25 @@ public static partial class MoveManager {
         return TeamMoves;
     }
     private static ulong MakeCheckBreaks(int PiecePos, ulong Bitmask, ulong[] Bitboard, TeamColor PieceColor, ulong OccupationBitboard, ulong EnemyBitboard, ulong ThreatenedTiles) {
-        ulong CheckBreaks = 0UL;
+        // Returns all moves that will stop Check.
+        ulong checkBreaks = 0UL;
 
-        CheckBreaks |= KnightMoves[PiecePos] & EnemyBitboard;
+        int enemyColorOffset = 6 * (int)PieceColor & 1;
 
-        return CheckBreaks;
+        // Pawn
+        checkBreaks |= MakePawnMoves(Bitmask, PieceColor, OccupationBitboard, EnemyBitboard, true) & EnemyBitboard;
+
+        // Knight
+        checkBreaks |= KnightMoves[PiecePos] & Bitboard[enemyColorOffset + 1];
+
+        // Rook type Slide
+
+        // Bishop type Slide
+
+        // King
+        // checkBreaks |= KnightMoves[PiecePos] & Bitboard[enemyColorOffset + 5];
+
+        return checkBreaks;
     }
     // * Individual Move Types
     private static ulong MakePawnMoves(ulong Bitmask, TeamColor PieceColor, ulong OccupationBitboard, ulong EnemyBitboard, bool OnlyCaptures) {
