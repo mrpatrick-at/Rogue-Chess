@@ -82,12 +82,12 @@ public static partial class MoveManager {
                     MoveType.Knight =>
                         KnightMoves[PiecePos],
                     MoveType.Rook =>
-                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook),
+                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook, false),
                     MoveType.Bishop =>
-                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop),
+                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop, false),
                     MoveType.Queen =>
-                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook)
-                        | MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop),
+                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook, false)
+                        | MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop, false),
                     MoveType.King =>
                         KingMoves[PiecePos] & ~ThreatenedTiles,
                     _ => 0
@@ -114,12 +114,10 @@ public static partial class MoveManager {
         checkBreaks |= KnightMoves[PiecePos] & Bitboard[enemyColorOffset + 1];
 
         // Rook type Slide
-        checkBreaks |= MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook) & (Bitboard[enemyColorOffset + 2] | Bitboard[enemyColorOffset + 4]);
+        checkBreaks |= MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook, true);
 
         // Bishop type Slide
-        checkBreaks |= MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop) & (Bitboard[enemyColorOffset + 3] | Bitboard[enemyColorOffset + 4]);
-
-        GD.Print("ColorOffset: ", enemyColorOffset, " checkBreaks: ", checkBreaks, "bishop: ", Bitboard[enemyColorOffset + 3]);
+        checkBreaks |= MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop, true);
 
         // King
         // checkBreaks |= KnightMoves[PiecePos] & Bitboard[enemyColorOffset + 5];
@@ -182,58 +180,96 @@ public static partial class MoveManager {
 
         return Moves;
     }
-    private static ulong MakeSlideMoves(ulong Bitmask, ulong OccupationBitboard, ulong EnemyBitboard, SlideType slideType) {
+    private static ulong MakeSlideMoves(ulong Bitmask, ulong OccupationBitboard, ulong enemyBitboard, SlideType slideType, bool forCheck) {
         ulong Moves = 0UL;
 
-        int TileId = BoardManager.GetTileIdFromBitmask(Bitmask);
+        int PiecePos = BoardManager.GetTileIdFromBitmask(Bitmask);
 
-        int leftTiles = TileId % 8; // The Amount of Tiles left of the Piece
+        int leftTiles = PiecePos % 8; // The Amount of Tiles left of the Piece
         int rightTiles = 7 - leftTiles; // The Amount of Tiles Right of the Piece
 
-        int aboveTiles = TileId / 8; // The Amount of Tiles above the Piece
+        int aboveTiles = PiecePos / 8; // The Amount of Tiles above the Piece
         int belowTiles = 7 - aboveTiles; // The Amount of Tiles below the Piece
 
         if (slideType == SlideType.Rook) {
             // Get Moves for Rook
+
+            ulong tmpMoves = 0UL;
             for (int x = 1; x <= leftTiles; x++) {
                 ulong stepBitmask = Bitmask >> x;
-                Moves |= stepBitmask;
+                tmpMoves |= stepBitmask;
                 if ((stepBitmask & OccupationBitboard) != 0) {
                     break;
                 }
             }
+            if (forCheck) {
+                if ((tmpMoves & enemyBitboard) != 0) {
+                    Moves |= tmpMoves;
+                }
+            } else {
+                Moves |= tmpMoves;
+            }
+
+            tmpMoves = 0UL;
             for (int x = 1; x <= rightTiles; x++) {
                 ulong stepBitmask = Bitmask << x;
-                Moves |= stepBitmask;
+                tmpMoves |= stepBitmask;
                 if ((stepBitmask & OccupationBitboard) != 0) {
                     break;
                 }
             }
+            if (forCheck) {
+                if ((tmpMoves & enemyBitboard) != 0) {
+                    Moves |= tmpMoves;
+                }
+            } else {
+                Moves |= tmpMoves;
+            }
+
+            tmpMoves = 0UL;
             for (int y = 1; y <= aboveTiles; y++) {
                 ulong stepBitmask = Bitmask >> (y << 3);
-                Moves |= stepBitmask;
+                tmpMoves |= stepBitmask;
                 if ((stepBitmask & OccupationBitboard) != 0) {
                     break;
                 }
             }
+            if (forCheck) {
+                if ((tmpMoves & enemyBitboard) != 0) {
+                    Moves |= tmpMoves;
+                }
+            } else {
+                Moves |= tmpMoves;
+            }
+
+            tmpMoves = 0UL;
             for (int y = 1; y <= belowTiles; y++) {
                 ulong stepBitmask = Bitmask << (y << 3);
-                Moves |= stepBitmask;
+                tmpMoves |= stepBitmask;
                 if ((stepBitmask & OccupationBitboard) != 0) {
                     break;
                 }
+            }
+            if (forCheck) {
+                if ((tmpMoves & enemyBitboard) != 0) {
+                    Moves |= tmpMoves;
+                }
+            } else {
+                Moves |= tmpMoves;
             }
         } else {
             // Get Moves for Bishop
             bool aboveFinished = false;
             bool belowFinished = false;
 
+            ulong tmpUpMoves = 0UL;
+            ulong tmpDownMoves = 0UL;
             for (int x = 1; x <= leftTiles; x++) {
                 // Left Diagonals
                 if (!aboveFinished && x <= aboveTiles) {
                     // Up-Left
                     ulong stepBitmask = Bitmask >> ((x << 3) + x);
-                    Moves |= stepBitmask;
+                    tmpUpMoves |= stepBitmask;
                     if ((stepBitmask & OccupationBitboard) != 0) {
                         // Reached End Above
                         aboveFinished = true;
@@ -242,23 +278,35 @@ public static partial class MoveManager {
                 if (!belowFinished && x <= belowTiles) {
                     // Down-Left
                     ulong stepBitmask = Bitmask << ((x << 3) - x);
-                    Moves |= stepBitmask;
+                    tmpDownMoves |= stepBitmask;
                     if ((stepBitmask & OccupationBitboard) != 0) {
                         // Reached End Below
                         belowFinished = true;
                     }
                 }
             }
+            if (forCheck) {
+                if ((tmpUpMoves & enemyBitboard) != 0) {
+                    Moves |= tmpUpMoves;
+                }
+                if ((tmpDownMoves & enemyBitboard) != 0) {
+                    Moves |= tmpDownMoves;
+                }
+            } else {
+                Moves |= tmpUpMoves | tmpDownMoves;
+            }
 
             aboveFinished = false;
             belowFinished = false;
 
+            tmpUpMoves = 0UL;
+            tmpDownMoves = 0UL;
             for (int x = 1; x <= rightTiles; x++) {
                 // Right Diagonals
                 if (!aboveFinished && x <= aboveTiles) {
                     // Up-Right
                     ulong stepBitmask = Bitmask >> ((x << 3) - x);
-                    Moves |= stepBitmask;
+                    tmpUpMoves |= stepBitmask;
                     if ((stepBitmask & OccupationBitboard) != 0) {
                         // Reached End Above
                         aboveFinished = true;
@@ -267,12 +315,22 @@ public static partial class MoveManager {
                 if (!belowFinished && x <= belowTiles) {
                     // Down-Right
                     ulong stepBitmask = Bitmask << ((x << 3) + x);
-                    Moves |= stepBitmask;
+                    tmpDownMoves |= stepBitmask;
                     if ((stepBitmask & OccupationBitboard) != 0) {
                         // Reached End Below
                         belowFinished = true;
                     }
                 }
+            }
+            if (forCheck) {
+                if ((tmpUpMoves & enemyBitboard) != 0) {
+                    Moves |= tmpUpMoves;
+                }
+                if ((tmpDownMoves & enemyBitboard) != 0) {
+                    Moves |= tmpDownMoves;
+                }
+            } else {
+                Moves |= tmpUpMoves | tmpDownMoves;
             }
         }
 
