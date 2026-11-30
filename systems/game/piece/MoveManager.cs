@@ -105,17 +105,21 @@ public static partial class MoveManager {
         // Returns all moves that will stop Check.
         ulong checkBreaks = 0UL;
 
-        int enemyColorOffset = 6 * (int)PieceColor & 1;
+        int enemyColorOffset = 6 * ((int)PieceColor ^ 1);
 
         // Pawn
-        checkBreaks |= MakePawnMoves(Bitmask, PieceColor, OccupationBitboard, EnemyBitboard, true) & EnemyBitboard;
+        checkBreaks |= MakePawnMoves(Bitmask, PieceColor, OccupationBitboard, EnemyBitboard, true) & Bitboard[enemyColorOffset];
 
         // Knight
         checkBreaks |= KnightMoves[PiecePos] & Bitboard[enemyColorOffset + 1];
 
         // Rook type Slide
+        checkBreaks |= MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook) & (Bitboard[enemyColorOffset + 2] | Bitboard[enemyColorOffset + 4]);
 
         // Bishop type Slide
+        checkBreaks |= MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop) & (Bitboard[enemyColorOffset + 3] | Bitboard[enemyColorOffset + 4]);
+
+        GD.Print("ColorOffset: ", enemyColorOffset, " checkBreaks: ", checkBreaks, "bishop: ", Bitboard[enemyColorOffset + 3]);
 
         // King
         // checkBreaks |= KnightMoves[PiecePos] & Bitboard[enemyColorOffset + 5];
