@@ -13,6 +13,18 @@ public static partial class MoveManager {
     // --- Private Vars ---
     private static readonly ulong[] KingMoves = PreCalcKingMoves();
     private static readonly ulong[] KnightMoves = PreCalcKnightMoves();
+    private static readonly Func<ulong, int, ulong>[] StraightShiftDirections = [
+        (bitMask, x) => bitMask >> x, // left
+        (bitMask, x) => bitMask << x, // right
+        (bitMask, x) => bitMask >> (x << 3), // up
+        (bitMask, x) => bitMask << (x << 3), // down
+    ];
+    private static readonly Func<ulong, int, ulong>[] DiagonalShiftDirections = [
+        (bitMask, x) => bitMask >> ((x << 3) + x), // up-left
+        (bitMask, x) => bitMask << ((x << 3) - x), // down-left
+        (bitMask, x) => bitMask >> ((x << 3) - x), // up-right
+        (bitMask, x) => bitMask << ((x << 3) + x), // down-right
+    ];
     // --- Public Funcs ---
     public static (ulong[], ulong) MakeAllMoves(ulong[] Bitboard, TeamColor TurnColor, ulong OccupationBitboard, ulong WhiteBitboard, ulong BlackBitboard) {
         // Calcs valid Moves and Tiles the Enemy is threatening
@@ -45,7 +57,7 @@ public static partial class MoveManager {
                 if (i == KingPos) {
                     continue;
                 }
-                Moves[i] = Moves[i] & CheckBreaks;
+                Moves[i] &= CheckBreaks;
             }
         }
 
@@ -180,7 +192,9 @@ public static partial class MoveManager {
 
         return Moves;
     }
-    private static ulong MakeSlideMoves(ulong Bitmask, ulong OccupationBitboard, ulong enemyBitboard, SlideType slideType, bool forCheck) {
+
+    private static ulong MakeSlideMoves(ulong Bitmask, ulong occupationBitboard, ulong enemyBitboard, SlideType slideType, bool forCheck) {
+        // Makes Sliding type Moves (for Rook, Bishop or Queen)
         ulong Moves = 0UL;
 
         int PiecePos = BoardManager.GetTileIdFromBitmask(Bitmask);
@@ -191,146 +205,40 @@ public static partial class MoveManager {
         int aboveTiles = PiecePos / 8; // The Amount of Tiles above the Piece
         int belowTiles = 7 - aboveTiles; // The Amount of Tiles below the Piece
 
+        int[] maxShifts;
+        Func<ulong, int, ulong>[] shiftDirections;
+
         if (slideType == SlideType.Rook) {
             // Get Moves for Rook
 
-            ulong tmpMoves = 0UL;
-            for (int x = 1; x <= leftTiles; x++) {
-                ulong stepBitmask = Bitmask >> x;
-                tmpMoves |= stepBitmask;
-                if ((stepBitmask & OccupationBitboard) != 0) {
-                    break;
-                }
-            }
-            if (forCheck) {
-                if ((tmpMoves & enemyBitboard) != 0) {
-                    Moves |= tmpMoves;
-                }
-            } else {
-                Moves |= tmpMoves;
-            }
-
-            tmpMoves = 0UL;
-            for (int x = 1; x <= rightTiles; x++) {
-                ulong stepBitmask = Bitmask << x;
-                tmpMoves |= stepBitmask;
-                if ((stepBitmask & OccupationBitboard) != 0) {
-                    break;
-                }
-            }
-            if (forCheck) {
-                if ((tmpMoves & enemyBitboard) != 0) {
-                    Moves |= tmpMoves;
-                }
-            } else {
-                Moves |= tmpMoves;
-            }
-
-            tmpMoves = 0UL;
-            for (int y = 1; y <= aboveTiles; y++) {
-                ulong stepBitmask = Bitmask >> (y << 3);
-                tmpMoves |= stepBitmask;
-                if ((stepBitmask & OccupationBitboard) != 0) {
-                    break;
-                }
-            }
-            if (forCheck) {
-                if ((tmpMoves & enemyBitboard) != 0) {
-                    Moves |= tmpMoves;
-                }
-            } else {
-                Moves |= tmpMoves;
-            }
-
-            tmpMoves = 0UL;
-            for (int y = 1; y <= belowTiles; y++) {
-                ulong stepBitmask = Bitmask << (y << 3);
-                tmpMoves |= stepBitmask;
-                if ((stepBitmask & OccupationBitboard) != 0) {
-                    break;
-                }
-            }
-            if (forCheck) {
-                if ((tmpMoves & enemyBitboard) != 0) {
-                    Moves |= tmpMoves;
-                }
-            } else {
-                Moves |= tmpMoves;
-            }
+            maxShifts = [
+                leftTiles,
+                rightTiles,
+                aboveTiles,
+                belowTiles
+            ];
+            shiftDirections = StraightShiftDirections;
         } else {
             // Get Moves for Bishop
-            bool aboveFinished = false;
-            bool belowFinished = false;
 
-            ulong tmpUpMoves = 0UL;
-            ulong tmpDownMoves = 0UL;
-            for (int x = 1; x <= leftTiles; x++) {
-                // Left Diagonals
-                if (!aboveFinished && x <= aboveTiles) {
-                    // Up-Left
-                    ulong stepBitmask = Bitmask >> ((x << 3) + x);
-                    tmpUpMoves |= stepBitmask;
-                    if ((stepBitmask & OccupationBitboard) != 0) {
-                        // Reached End Above
-                        aboveFinished = true;
-                    }
-                }
-                if (!belowFinished && x <= belowTiles) {
-                    // Down-Left
-                    ulong stepBitmask = Bitmask << ((x << 3) - x);
-                    tmpDownMoves |= stepBitmask;
-                    if ((stepBitmask & OccupationBitboard) != 0) {
-                        // Reached End Below
-                        belowFinished = true;
-                    }
-                }
-            }
+            maxShifts = [
+                Math.Min(aboveTiles, leftTiles),
+                Math.Min(belowTiles, leftTiles),
+                Math.Min(aboveTiles, rightTiles),
+                Math.Min(belowTiles, rightTiles),
+            ];
+            shiftDirections = DiagonalShiftDirections;
+        }
+
+        for (int x = 0; x < 4; x++) {
+            ulong shiftedBitmask = Bitmath.ShiftBitmask(maxShifts[x], Bitmask, occupationBitboard, shiftDirections[x]);
+
             if (forCheck) {
-                if ((tmpUpMoves & enemyBitboard) != 0) {
-                    Moves |= tmpUpMoves;
-                }
-                if ((tmpDownMoves & enemyBitboard) != 0) {
-                    Moves |= tmpDownMoves;
+                if ((shiftedBitmask & enemyBitboard) != 0) {
+                    Moves |= shiftedBitmask;
                 }
             } else {
-                Moves |= tmpUpMoves | tmpDownMoves;
-            }
-
-            aboveFinished = false;
-            belowFinished = false;
-
-            tmpUpMoves = 0UL;
-            tmpDownMoves = 0UL;
-            for (int x = 1; x <= rightTiles; x++) {
-                // Right Diagonals
-                if (!aboveFinished && x <= aboveTiles) {
-                    // Up-Right
-                    ulong stepBitmask = Bitmask >> ((x << 3) - x);
-                    tmpUpMoves |= stepBitmask;
-                    if ((stepBitmask & OccupationBitboard) != 0) {
-                        // Reached End Above
-                        aboveFinished = true;
-                    }
-                }
-                if (!belowFinished && x <= belowTiles) {
-                    // Down-Right
-                    ulong stepBitmask = Bitmask << ((x << 3) + x);
-                    tmpDownMoves |= stepBitmask;
-                    if ((stepBitmask & OccupationBitboard) != 0) {
-                        // Reached End Below
-                        belowFinished = true;
-                    }
-                }
-            }
-            if (forCheck) {
-                if ((tmpUpMoves & enemyBitboard) != 0) {
-                    Moves |= tmpUpMoves;
-                }
-                if ((tmpDownMoves & enemyBitboard) != 0) {
-                    Moves |= tmpDownMoves;
-                }
-            } else {
-                Moves |= tmpUpMoves | tmpDownMoves;
+                Moves |= shiftedBitmask;
             }
         }
 

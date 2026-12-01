@@ -138,6 +138,7 @@ public partial class Main : Node2D {
 
         if (CurrentGameState == GameState.NoSelection) {
             // Try to select Piece
+
             if (!PieceManager.IsPiece(PieceID) || PieceManager.IsEnemy(PieceID, GameData.TurnColor)) {
                 // Not a valid Selection
                 return;
