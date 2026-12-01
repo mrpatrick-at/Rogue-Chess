@@ -2,11 +2,6 @@ using Godot;
 using Godot.Collections;
 using System;
 
-using Chess.systems.renderer;
-using Chess.systems.game.consts;
-using Chess.systems.game.piece;
-using Chess.systems.game.enums;
-
 namespace Chess.systems.math;
 public static partial class Bitmath {
     // --- Public Funcs ---
@@ -14,16 +9,26 @@ public static partial class Bitmath {
         // Gets the Bitmask for a given Index
         return 1UL << TileId;
     }
-    public static ulong ShiftBitmask(int maxShift, ulong Bitmask, ulong occupationBitboard, Func<ulong, int, ulong> shiftDirection) {
+    public static ulong ShiftBitmask(ulong Bitmask, ulong occupationBitboard, ulong boardEdge, Func<ulong, int, ulong> shiftDirection) {
         // Shifts the given Bitmask into the given Direction till it hits something in the occupationBoard or reaches maxShift.
         ulong shiftedBitmask = 0UL;
+        int x = 1;
 
-        for (int x = 1; x <= maxShift; x++) {
+        while (true) {
             ulong shift = shiftDirection(Bitmask, x);
             shiftedBitmask |= shift;
+
             if ((shift & occupationBitboard) != 0) {
+                // Hit a Piece
                 break;
             }
+
+            if ((shift & boardEdge) != 0) {
+                // Hit Edge of Board
+                break;
+            }
+
+            x++;
         }
 
         return shiftedBitmask;

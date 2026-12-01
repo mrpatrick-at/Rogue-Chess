@@ -48,10 +48,18 @@ public static partial class MoveManager {
         ulong KingBitmask = Bitboard[5 + 6 * (int)TurnColor];
         bool InCheck = (KingBitmask & ThreatenedTiles) != 0;
 
+        int KingPos = BitOperations.TrailingZeroCount(KingBitmask);
+        ulong CheckBreaks = MakeCheckBreaks(KingPos, KingBitmask, Bitboard, TurnColor, OccupationBitboard, EnemyBitboard, ThreatenedTiles);
+
+        for (int i = 0; i < Moves.Length; i++) {
+            if (((1UL << i) & CheckBreaks) != 0) {
+                // Piece Pinned
+                Moves[i] = 0Ul;
+            }
+        }
+
         if (InCheck) {
             // Only allow moves that Break Check
-            int KingPos = BitOperations.TrailingZeroCount(KingBitmask);
-            ulong CheckBreaks = MakeCheckBreaks(KingPos, KingBitmask, Bitboard, TurnColor, OccupationBitboard, EnemyBitboard, ThreatenedTiles);
 
             for (int i = 0; i < Moves.Length; i++) {
                 if (i == KingPos) {
@@ -94,12 +102,12 @@ public static partial class MoveManager {
                     MoveType.Knight =>
                         KnightMoves[PiecePos],
                     MoveType.Rook =>
-                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook, false),
+                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook, false, false),
                     MoveType.Bishop =>
-                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop, false),
+                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop, false, false),
                     MoveType.Queen =>
-                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook, false)
-                        | MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop, false),
+                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook, false, false)
+                        | MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop, false, false),
                     MoveType.King =>
                         KingMoves[PiecePos] & ~ThreatenedTiles,
                     _ => 0
@@ -113,31 +121,43 @@ public static partial class MoveManager {
 
         return TeamMoves;
     }
-    private static ulong MakeCheckBreaks(int PiecePos, ulong Bitmask, ulong[] Bitboard, TeamColor PieceColor, ulong OccupationBitboard, ulong EnemyBitboard, ulong ThreatenedTiles) {
+    private static ulong GetPinnedPieces(int KingPos, ulong Bitmask, ulong[] Bitboard, TeamColor PieceColor, ulong occupationBitboard, ulong EnemyBitboard, ulong ThreatenedTiles) {
+        // Returns all moves that will stop Check.
+        ulong pinnedPieces = 0UL;
+
+        // Rook type Slide
+        ulong threateningRooks = MakeSlideMoves(Bitmask, occupationBitboard, EnemyBitboard, SlideType.Rook, false, true);
+
+        // Bishop type Slide
+        ulong threateningBishops = MakeSlideMoves(Bitmask, occupationBitboard, EnemyBitboard, SlideType.Bishop, false, true);
+
+        return pinnedPieces;
+    }
+    private static ulong MakeCheckBreaks(int KingPos, ulong Bitmask, ulong[] Bitboard, TeamColor PieceColor, ulong occupationBitboard, ulong EnemyBitboard, ulong ThreatenedTiles) {
         // Returns all moves that will stop Check.
         ulong checkBreaks = 0UL;
 
         int enemyColorOffset = 6 * ((int)PieceColor ^ 1);
 
         // Pawn
-        checkBreaks |= MakePawnMoves(Bitmask, PieceColor, OccupationBitboard, EnemyBitboard, true) & Bitboard[enemyColorOffset];
+        checkBreaks |= MakePawnMoves(Bitmask, PieceColor, occupationBitboard, EnemyBitboard, true) & Bitboard[enemyColorOffset];
 
         // Knight
-        checkBreaks |= KnightMoves[PiecePos] & Bitboard[enemyColorOffset + 1];
+        checkBreaks |= KnightMoves[KingPos] & Bitboard[enemyColorOffset + 1];
 
         // Rook type Slide
-        checkBreaks |= MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook, true);
+        checkBreaks |= MakeSlideMoves(Bitmask, occupationBitboard, EnemyBitboard, SlideType.Rook, true, false);
 
         // Bishop type Slide
-        checkBreaks |= MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop, true);
+        checkBreaks |= MakeSlideMoves(Bitmask, occupationBitboard, EnemyBitboard, SlideType.Bishop, true, false);
 
         // King
-        // checkBreaks |= KnightMoves[PiecePos] & Bitboard[enemyColorOffset + 5];
+        // checkBreaks |= KnightMoves[KingPos] & Bitboard[enemyColorOffset + 5];
 
         return checkBreaks;
     }
     // * Individual Move Types
-    private static ulong MakePawnMoves(ulong Bitmask, TeamColor PieceColor, ulong OccupationBitboard, ulong EnemyBitboard, bool OnlyCaptures) {
+    private static ulong MakePawnMoves(ulong Bitmask, TeamColor PieceColor, ulong OccupationBitboard, ulong EnemyBitboard, bool forKing) {
         ulong Moves;
         ulong CaptureMask;
 
@@ -183,7 +203,7 @@ public static partial class MoveManager {
                 break;
         }
 
-        if (OnlyCaptures) {
+        if (forKing) {
             return CaptureMask;
         }
 
@@ -193,7 +213,7 @@ public static partial class MoveManager {
         return Moves;
     }
 
-    private static ulong MakeSlideMoves(ulong Bitmask, ulong occupationBitboard, ulong enemyBitboard, SlideType slideType, bool forCheck) {
+    private static ulong MakeSlideMoves(ulong Bitmask, ulong occupationBitboard, ulong enemyBitboard, SlideType slideType, bool forKing, bool forPin) {
         // Makes Sliding type Moves (for Rook, Bishop or Queen)
         ulong Moves = 0UL;
 
@@ -205,46 +225,72 @@ public static partial class MoveManager {
         int aboveTiles = PiecePos / 8; // The Amount of Tiles above the Piece
         int belowTiles = 7 - aboveTiles; // The Amount of Tiles below the Piece
 
-        int[] maxShifts;
+        ulong[] boardEdges;
         Func<ulong, int, ulong>[] shiftDirections;
 
         if (slideType == SlideType.Rook) {
-            // Get Moves for Rook
+            // Setup Vars for Rook Movement
 
-            maxShifts = [
-                leftTiles,
-                rightTiles,
-                aboveTiles,
-                belowTiles
+            boardEdges = [
+                72340172838076673, // left
+                9259542123273814144, // right
+                255, // top
+                18374686479671623680 // bottom
             ];
             shiftDirections = StraightShiftDirections;
         } else {
-            // Get Moves for Bishop
+            // Setup Vars for Bishop Movement
 
-            maxShifts = [
-                Math.Min(aboveTiles, leftTiles),
-                Math.Min(belowTiles, leftTiles),
-                Math.Min(aboveTiles, rightTiles),
-                Math.Min(belowTiles, rightTiles),
+            boardEdges = [
+                72340172838076927, // top-left
+                18374969058471772417, // bottom-left
+                9259542123273814271, // top-right
+                18410856566090662016 // bottom-right
             ];
             shiftDirections = DiagonalShiftDirections;
         }
 
+        // Make the Moves
         for (int x = 0; x < 4; x++) {
-            ulong shiftedBitmask = Bitmath.ShiftBitmask(maxShifts[x], Bitmask, occupationBitboard, shiftDirections[x]);
 
-            if (forCheck) {
+            if ((Bitmask & boardEdges[x]) != 0) {
+                // No Tiles in that Direction
+                continue;
+            }
+
+            ulong shiftedBitmask = Bitmath.ShiftBitmask(Bitmask, occupationBitboard, boardEdges[x], shiftDirections[x]);
+
+            if (forKing) {
+                // Getting Moves for King safety
                 if ((shiftedBitmask & enemyBitboard) != 0) {
+                    // Enemy Piece is Checking King. Add saving Moves
                     Moves |= shiftedBitmask;
+                } else {
+                    ulong pinBitmask = shiftedBitmask & occupationBitboard;
+                    if (pinBitmask == 0) {
+                        // No Piece Hit
+                        continue;
+                    }
+                    // Hit Friendly Piece. See if Pinned
+                    ulong pinShiftedBitmask = Bitmath.ShiftBitmask(pinBitmask, occupationBitboard, boardEdges[x], shiftDirections[x]);
+
+                    if ((pinShiftedBitmask & enemyBitboard) == 0) {
+                        // Piece not Pinned
+                        continue;
+                    }
+                    // Piece Pinned.
+                    // FIX: Currently gets pinned by any Enemy Piece. not only threatening ones
+                    Moves |= pinBitmask;
                 }
             } else {
+                // Normal Piece Movement
                 Moves |= shiftedBitmask;
             }
         }
 
         return Moves;
     }
-    // Piece Move Precalc
+    // * Piece Move Precalc
     private static ulong[] PreCalcKingMoves() {
         ulong[] Moves = new ulong[64];
         for (int i = 0; i < 64; i++) {
