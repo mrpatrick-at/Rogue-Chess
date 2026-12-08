@@ -27,10 +27,7 @@ public partial class Main : Node2D {
     // --- Private Vars ---
 
     // * Selected Piece Vars
-    private ulong SelectedPieceMoves = 0;
-    private int SelectedTileInt = 0;
-    private PieceId SelectedPieceId = 0;
-    private ulong SelectedPieceBitmask = 0;
+    private SelectedPiece selectedPiece = new();
     // * Piece Shader Vars
     private int[] PiecePositions = new int[64];
     private float[] PieceOffsets = new float[64];
@@ -76,7 +73,7 @@ public partial class Main : Node2D {
         // Animations
         for (int i = 0; i < PieceOffsets.Length; i++) {
 
-            if (i == SelectedTileInt) {
+            if (i == selectedPiece.Pos) {
                 // Hovered Piece
                 PieceOffsets[i] = MathF.Min(PieceOffsets[i] + EasingFuncs.EaseOutCubic((float)delta * HoverAnimSpeedMod), 2F);
                 continue;
@@ -107,7 +104,7 @@ public partial class Main : Node2D {
                     TileStates[TileId] = (int)TileHighlight.Highlighted;
                 }
 
-                SelectedTileInt = TileId;
+                selectedPiece.Pos = TileId;
                 break;
 
             case Clicktype.Left:
@@ -132,33 +129,47 @@ public partial class Main : Node2D {
     // --- Private Funcs ---
     // * Input Funcs
     private void OnLMB(int TileId) {
-        PieceId PieceID = PieceManager.GetPieceId(TileId, GameData.Bitboard);
+        PieceId pieceId = PieceManager.GetPieceId(TileId, GameData.Bitboard);
 
         ulong Bitmask = Bitmath.GetBitmask(TileId);
 
         if (CurrentGameState == GameState.NoSelection) {
             // Try to select Piece
 
-            if (!PieceManager.IsPiece(PieceID) || PieceManager.IsEnemy(PieceID, GameData.TurnColor)) {
+            if (!PieceManager.IsPiece(pieceId) || PieceManager.IsEnemy(pieceId, GameData.TurnColor)) {
                 // Not a valid Selection
                 return;
             }
 
-            SelectPiece(PieceID, TileId, Bitmask);
+            SelectPiece(pieceId, TileId, Bitmask);
 
-            // GD.Print("GAMESTATE- Selected Piece with Id: ", PieceID, " on Tile: ", TileId);
+            // GD.Print("GAMESTATE- Selected Piece with Id: ", pieceId, " on Tile: ", TileId);
 
             // Highlight Possible Moves
             TileStates[TileId] = (int)TileHighlight.Selected;
             CurrentGameState = GameState.PieceSelected;
         } else {
             // Try to Move Piece
-            ulong MoveBitmask = Bitmask & SelectedPieceMoves;
+            ulong MoveBitmask = Bitmask & selectedPiece.Moves;
 
             if (MoveBitmask != 0) {
-                MovePiece(PieceID, MoveBitmask);
+                MovePiece(pieceId, MoveBitmask);
 
-                // GD.Print("GAMESTATE- Moved Piece with Id: ", PieceID, " to Tile: ", TileId);
+                // En Passant
+                GameData.EnPassantBitboard = 0UL;
+
+                if (selectedPiece.Type == PieceType.Pawn) {
+                    // selectedPiece is Pawn
+                    if ((selectedPiece.BitMask & 71776119061217280) != 0 || (selectedPiece.BitMask & 65280) != 0) {
+                        // selectedPiece was in Starting Pos
+                        if ((MoveBitmask & 1095216660480) != 0 || (MoveBitmask & 4278190080) != 0) {
+                            // selectedPiece moved 2 squares
+                            GameData.EnPassantBitboard = MoveBitmask;
+                        }
+                    }
+                }
+
+                // GD.Print("GAMESTATE- Moved Piece with Id: ", pieceId, " to Tile: ", TileId);
 
                 FinishTurn();
             }
@@ -172,30 +183,28 @@ public partial class Main : Node2D {
     }
 
     private void OnMMB(int TileId) {
-        PieceId PieceID = PieceManager.GetPieceId(TileId, GameData.Bitboard);
+        PieceId pieceId = PieceManager.GetPieceId(TileId, GameData.Bitboard);
 
-        GD.Print("DEBUG- Requested Tile: ", TileId, " Piece on Tile: ", PieceID);
+        GD.Print("DEBUG- Requested Tile: ", TileId, " Piece on Tile: ", pieceId);
     }
 
     // * Gameplay Funcs
-    private void SelectPiece(PieceId PieceID, int TileInt, ulong Bitmask) {
+    private void SelectPiece(PieceId pieceId, int tileInt, ulong bitMask) {
         // Selects the Piece on the given Tile
 
-        SelectedPieceMoves = GameData.PieceMoves[TileInt];
-        SelectedPieceId = PieceID;
-        SelectedPieceBitmask = Bitmask;
+        selectedPiece = new(tileInt, pieceId, PieceManager.GetPieceType(pieceId), GameData.PieceMoves[tileInt], bitMask);
     }
-    private void MovePiece(PieceId PieceID, ulong MoveBitmask) {
+    private void MovePiece(PieceId pieceId, ulong MoveBitmask) {
         // Moves the given Piece to the given Tile
 
         // Clear Target Cell
-        if ((int)PieceID >= 0) {
-            GameData.Bitboard[(int)PieceID] ^= MoveBitmask;
+        if ((int)pieceId >= 0) {
+            GameData.Bitboard[(int)pieceId] ^= MoveBitmask;
         }
 
         // Move Piece
-        GameData.Bitboard[(int)SelectedPieceId] ^= SelectedPieceBitmask;
-        GameData.Bitboard[(int)SelectedPieceId] |= MoveBitmask;
+        GameData.Bitboard[(int)selectedPiece.Id] ^= selectedPiece.BitMask;
+        GameData.Bitboard[(int)selectedPiece.Id] |= MoveBitmask;
     }
 
     // * Gamestate Funcs
@@ -217,16 +226,16 @@ public partial class Main : Node2D {
         if (CurrentGameState == GameState.NoSelection) {
             // Update Piece Array for Shader
             for (int i = 0; i < 64; i++) {
-                PieceId PieceID = PieceManager.GetPieceId(i, GameData.Bitboard);
+                PieceId pieceId = PieceManager.GetPieceId(i, GameData.Bitboard);
 
-                PiecePositions[i] = (int)PieceID;
+                PiecePositions[i] = (int)pieceId;
             }
 
             RendererObj.UpdatePiecePosistions(PiecePositions);
 
         } else if (CurrentGameState == GameState.PieceSelected) {
             for (int i = 0; i < 64; i++) {
-                i += BitOperations.TrailingZeroCount(SelectedPieceMoves >> i);
+                i += BitOperations.TrailingZeroCount(selectedPiece.Moves >> i);
                 if (i >= 64) {
                     break;
                 }

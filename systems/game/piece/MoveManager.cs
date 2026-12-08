@@ -43,37 +43,40 @@ public static partial class MoveManager {
         ],
     ];
     // --- Public Funcs ---
-    public static (ulong[], ulong) MakeAllMoves(ulong[] Bitboard, TeamColor TurnColor, ulong OccupationBitboard, ulong WhiteBitboard, ulong BlackBitboard) {
+    public static (ulong[], ulong) MakeAllMoves(ulong[] Bitboard, TeamColor TurnColor, ulong OccupationBitboard, ulong WhiteBitboard, ulong BlackBitboard, ulong enPassantBitboard) {
         // Calcs valid Moves and Tiles the Enemy is threatening
         ulong ThreatenedTiles = new();
 
         ulong friendlyBitboard = TurnColor == TeamColor.White ? WhiteBitboard : BlackBitboard;
         ulong EnemyBitboard = OccupationBitboard & ~friendlyBitboard;
 
-        TeamColor EnemyColor = TurnColor == TeamColor.White ? TeamColor.Black : TeamColor.White;
+        // TeamColor EnemyColor = TurnColor == TeamColor.White ? TeamColor.Black : TeamColor.White;
 
         // Make Enemy Moves
-        ulong[] EnemyMoves = MakeTeamMoves(Bitboard, EnemyColor, OccupationBitboard, 0UL, ~0UL, 0, true);
-        for (int i = 0; i < EnemyMoves.Length; i++) {
-            ThreatenedTiles |= EnemyMoves[i];
-        }
+        // ulong[] EnemyMoves = MakeTeamMoves(Bitboard, EnemyColor, OccupationBitboard, 0UL, ~0UL, 0, true);
+        // for (int i = 0; i < EnemyMoves.Length; i++) {
+        //     ThreatenedTiles |= EnemyMoves[i];
+        // }
 
         // Make Friendly Moves
-        ulong[] Moves = MakeTeamMoves(Bitboard, TurnColor, OccupationBitboard, friendlyBitboard, EnemyBitboard, ThreatenedTiles, false);
+        ulong[] Moves = MakeTeamMoves(Bitboard, TurnColor, OccupationBitboard, friendlyBitboard, EnemyBitboard, ThreatenedTiles, enPassantBitboard, false);
 
         // Check if King is in Check
         ulong KingBitmask = Bitboard[5 + 6 * (int)TurnColor];
-        bool InCheck = (KingBitmask & ThreatenedTiles) != 0;
+        // bool inCheck = (KingBitmask & ThreatenedTiles) != 0;
 
         int KingPos = BitOperations.TrailingZeroCount(KingBitmask);
         ulong CheckBreaks = MakeCheckBreaks(KingPos, KingBitmask, Bitboard, TurnColor, OccupationBitboard, EnemyBitboard, friendlyBitboard);
 
+        // Pin Pieces
         for (int i = 0; i < Moves.Length; i++) {
             if (((1UL << i) & CheckBreaks) != 0) {
                 // Piece Pinned
                 Moves[i] = 0Ul;
             }
         }
+
+        bool InCheck = (CheckBreaks & ~friendlyBitboard) != 0;
 
         if (InCheck) {
             // Only allow moves that Break Check
@@ -90,22 +93,22 @@ public static partial class MoveManager {
     }
 
     // --- Private Funcs ---
-    private static ulong[] MakeTeamMoves(ulong[] Bitboard, TeamColor PieceColor, ulong OccupationBitboard, ulong friendlyBitboard, ulong EnemyBitboard, ulong ThreatenedTiles, bool IsEnemy) {
+    private static ulong[] MakeTeamMoves(ulong[] Bitboard, TeamColor PieceColor, ulong OccupationBitboard, ulong friendlyBitboard, ulong EnemyBitboard, ulong ThreatenedTiles, ulong enPassantBitboard, bool IsEnemy) {
         // Make Moves for all Pieces of the requested Team
         ulong[] TeamMoves = new ulong[64];
 
         for (int i = 0; i < 6; i++) {
             // Loop thru every Type of Piece
 
-            int PieceType = i + 6 * (int)PieceColor;
-            ulong PieceUlong = Bitboard[PieceType];
+            int pieceId = i + 6 * (int)PieceColor;
+            ulong PieceUlong = Bitboard[pieceId];
 
             if (PieceUlong == 0) {
                 // No Pieces of this Type
                 continue;
             }
 
-            MoveType MoveType = PieceManager.GetMoveType((PieceId)PieceType);
+            PieceType pieceType = PieceManager.GetPieceType((PieceId)pieceId);
 
             ulong[] PieceBitmasks = PieceManager.SplitPieceUlongintoBitmasks(PieceUlong);
 
@@ -113,19 +116,19 @@ public static partial class MoveManager {
                 // Loop for every Piece of this Type
                 int PiecePos = BitOperations.TrailingZeroCount(Bitmask);
 
-                ulong PieceMoves = MoveType switch {
-                    MoveType.Pawn =>
-                        MakePawnMoves(Bitmask, PieceColor, OccupationBitboard, EnemyBitboard, IsEnemy),
-                    MoveType.Knight =>
+                ulong PieceMoves = pieceType switch {
+                    PieceType.Pawn =>
+                        MakePawnMoves(Bitmask, PieceColor, OccupationBitboard, EnemyBitboard, enPassantBitboard, IsEnemy),
+                    PieceType.Knight =>
                         KnightMoves[PiecePos],
-                    MoveType.Rook =>
-                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook, false),
-                    MoveType.Bishop =>
-                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop, false),
-                    MoveType.Queen =>
-                        MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Rook, false)
-                        | MakeSlideMoves(Bitmask, OccupationBitboard, EnemyBitboard, SlideType.Bishop, false),
-                    MoveType.King =>
+                    PieceType.Rook =>
+                        MakeSlideMoves(Bitmask, EnemyBitboard, SlideType.Rook),
+                    PieceType.Bishop =>
+                        MakeSlideMoves(Bitmask, EnemyBitboard, SlideType.Bishop),
+                    PieceType.Queen =>
+                        MakeSlideMoves(Bitmask, EnemyBitboard, SlideType.Rook)
+                        | MakeSlideMoves(Bitmask, EnemyBitboard, SlideType.Bishop),
+                    PieceType.King =>
                         KingMoves[PiecePos] & ~ThreatenedTiles,
                     _ => 0
                 };
@@ -146,7 +149,7 @@ public static partial class MoveManager {
         int enemyColorOffset = 6 * ((int)PieceColor ^ 1);
 
         // Pawn
-        checkBreaks |= MakePawnMoves(Bitmask, PieceColor, occupationBitboard, enemyBitboard, true) & Bitboard[enemyColorOffset];
+        checkBreaks |= MakePawnMoves(Bitmask, PieceColor, occupationBitboard, enemyBitboard, 0UL, true) & Bitboard[enemyColorOffset];
 
         // Knight
         checkBreaks |= KnightMoves[KingPos] & Bitboard[enemyColorOffset + 1];
@@ -201,68 +204,68 @@ public static partial class MoveManager {
 
             if ((pinShiftedBitmask & enemyMatchingBitboard) != 0) {
                 // Piece Pinned.
+                // FIX: Being Pinned currently Disalows all Moves including legal ones on the pinline
                 Moves |= pinBitmask;
             }
         }
         return Moves;
     }
     // * Individual Move Types
-    private static ulong MakePawnMoves(ulong Bitmask, TeamColor PieceColor, ulong OccupationBitboard, ulong EnemyBitboard, bool forKing) {
+    private static ulong MakePawnMoves(ulong Bitmask, TeamColor pieceColor, ulong occupationBitboard, ulong enemyBitboard, ulong enPassantBitboard, bool forKing) {
         ulong Moves;
         ulong CaptureMask;
 
-        ulong NotLeftBorderPawns = Bitmask & ~72340172838076673UL;
-        ulong NotRightBorderPawns = Bitmask & ~9259542123273814144UL;
-        ulong NeighborMask = (NotLeftBorderPawns << 1 | NotRightBorderPawns >> 1) & EnemyBitboard;
+        ulong leftBorder = BoardEdges[0][0];
+        ulong rightBorder = BoardEdges[0][1];
 
-        switch (PieceColor) {
-            case TeamColor.White:
-                Moves = Bitmask >> 8;
-                // Captures
-                CaptureMask = NotLeftBorderPawns >> 9;
-                CaptureMask |= NotRightBorderPawns >> 7;
+        ulong notLeftBorderPawns = Bitmask & ~leftBorder;
+        ulong notRightBorderPawns = Bitmask & ~rightBorder;
 
-                // EnPassant
-                Moves |= (NeighborMask >> 8) & ~OccupationBitboard;
+        ulong enPassantMask = (notLeftBorderPawns << 1 | notRightBorderPawns >> 1) & enPassantBitboard;
 
-                // Initial Double Move
-                if ((Bitmask & 71776119061217280) == Bitmask) {
-                    // White in Start Pos
-                    if ((OccupationBitboard & Bitmask >> 8) == 0) {
-                        Moves |= Bitmask >> 16;
-                    }
-                }
-                break;
+        if (pieceColor == TeamColor.White) {
+            // White Pawn
 
-            default:
-                Moves = Bitmask << 8;
-                // Captures
-                CaptureMask = NotLeftBorderPawns << 7;
-                CaptureMask |= NotRightBorderPawns << 9;
+            // Normal Move
+            Moves = (Bitmask >> 8) & ~occupationBitboard;
 
-                // EnPassant
-                Moves |= (NeighborMask << 8) & ~OccupationBitboard;
+            // Initial Double Move
+            if ((Bitmask & 71776119061217280) != 0 && Moves != 0) {
+                Moves |= (Bitmask >> 16) & ~occupationBitboard;
+            }
 
-                // Initial Double Move
-                if ((Bitmask & 65280) == Bitmask) {
-                    // Black in Start Pos
-                    if ((OccupationBitboard & Bitmask << 8) == 0) {
-                        Moves |= Bitmask << 16;
-                    }
-                }
-                break;
+            // Captures
+            CaptureMask = notLeftBorderPawns >> 9 | notRightBorderPawns >> 7;
+
+            // EnPassant
+            Moves |= enPassantMask >> 8;
+        } else {
+            // Black Pawn
+
+            // Normal Move
+            Moves = (Bitmask << 8) & ~occupationBitboard;
+
+            // Initial Double Move
+            if ((Bitmask & 65280) != 0 && Moves != 0) {
+                Moves |= (Bitmask << 16) & ~occupationBitboard;
+            }
+
+            // Captures
+            CaptureMask = notLeftBorderPawns << 7 | notRightBorderPawns << 9;
+
+            // EnPassant
+            Moves |= enPassantMask << 8;
         }
 
         if (forKing) {
             return CaptureMask;
         }
 
-        Moves &= ~OccupationBitboard;
-        Moves |= CaptureMask & EnemyBitboard;
+        Moves |= CaptureMask & enemyBitboard;
 
         return Moves;
     }
-    private static ulong MakeSlideMoves(ulong Bitmask, ulong occupationBitboard, ulong enemyBitboard, SlideType slideType, bool forKing) {
+    private static ulong MakeSlideMoves(ulong Bitmask, ulong occupationBitboard, SlideType slideType) {
         // Makes Sliding type Moves (for Rook, Bishop or Queen)
         ulong Moves = 0UL;
 

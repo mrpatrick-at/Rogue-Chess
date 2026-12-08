@@ -8,8 +8,9 @@ public struct GameData() {
     // --- Bitboards ---
     public ulong[] Bitboard = DataManager.ResetPieces(); // Current Positions of all Pieces
     // --- Move Data ---
-    private readonly (ulong[] PieceMoves, ulong ThreatenedTiles) MoveData => MoveManager.MakeAllMoves(Bitboard, TurnColor, AllOccupations, WhiteOccupations, BlackOccupations);
+    private readonly (ulong[] PieceMoves, ulong ThreatenedTiles) MoveData => MoveManager.MakeAllMoves(Bitboard, TurnColor, AllOccupations, WhiteOccupations, BlackOccupations, EnPassantBitboard);
     public readonly ulong[] PieceMoves => MoveData.PieceMoves; // Moves for all Pieces
+    public ulong EnPassantBitboard = 0UL;
     public readonly ulong ThreatenedTiles => MoveData.ThreatenedTiles; // Tiles Threatened by Enemy Pieces
     // --- Occupation Boards --- (1 Bit for each Tile)
     public readonly ulong AllOccupations => WhiteOccupations | BlackOccupations; // Tiles Occupied Pieces of any Color

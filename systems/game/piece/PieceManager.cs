@@ -39,20 +39,20 @@ public static partial class PieceManager {
 
         return PieceBitmasks.ToArray();
     }
-    public static MoveType GetMoveType(PieceId PieceID) {
-        return (MoveType)((int)PieceID % 6);
+    public static PieceType GetPieceType(PieceId pieceId) {
+        return (PieceType)((int)pieceId % 6);
     }
-    public static TeamColor GetPieceColor(PieceId PieceID) {
-        return (TeamColor)((int)PieceID / 6);
+    public static TeamColor GetPieceColor(PieceId pieceId) {
+        return (TeamColor)((int)pieceId / 6);
     }
-    public static bool IsPiece(PieceId PieceID) {
-        if ((int)PieceID == -1) {
+    public static bool IsPiece(PieceId pieceId) {
+        if ((int)pieceId == -1) {
             return false;
         }
         return true;
     }
-    public static bool IsEnemy(PieceId PieceID, TeamColor TurnColor) {
-        TeamColor PieceColor = GetPieceColor(PieceID);
+    public static bool IsEnemy(PieceId pieceId, TeamColor TurnColor) {
+        TeamColor PieceColor = GetPieceColor(pieceId);
 
         if (PieceColor == TurnColor) {
             return false;

@@ -1,8 +1,8 @@
-// MoveType.cs
+// PieceType.cs
 
 namespace Chess.systems.game.enums;
 
-public enum MoveType {
+public enum PieceType {
     Pawn = 0,
     Knight = 1,
     Rook = 2,
