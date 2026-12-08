@@ -4,5 +4,5 @@ namespace Chess.systems.game.enums;
 
 public enum SlideType {
     Rook = 0,
-    Bishop = 1
+    Bishop = 1,
 }
