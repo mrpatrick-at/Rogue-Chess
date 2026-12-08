@@ -1,9 +1,10 @@
 // GameData.cs
 
+using Chess.systems.game.data;
 using Chess.systems.game.piece;
 using Chess.systems.game.enums;
 
-namespace Chess.systems.game.data.structs;
+namespace Chess.systems.game.structs;
 public struct GameData() {
     // --- Bitboards ---
     public ulong[] Bitboard = DataManager.ResetPieces(); // Current Positions of all Pieces

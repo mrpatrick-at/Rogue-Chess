@@ -2,7 +2,7 @@
 
 using Chess.systems.game.enums;
 
-namespace Chess.systems.game.data.structs;
+namespace Chess.systems.game.structs;
 public struct SelectedPiece(int piecePos, PieceId pieceId, PieceType pieceType, ulong moves, ulong bitMask) {
     public int Pos = piecePos;
     public PieceId Id = pieceId;

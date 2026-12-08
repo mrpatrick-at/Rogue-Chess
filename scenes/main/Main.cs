@@ -9,8 +9,7 @@ using Chess.systems.player;
 using Chess.systems.player.enums;
 using Chess.systems.game.consts;
 
-using Chess.systems.game.data;
-using Chess.systems.game.data.structs;
+using Chess.systems.game.structs;
 
 using Chess.systems.game.piece;
 using Chess.systems.game.enums;
@@ -129,12 +128,12 @@ public partial class Main : Node2D {
     // --- Private Funcs ---
     // * Input Funcs
     private void OnLMB(int TileId) {
-        PieceId pieceId = PieceManager.GetPieceId(TileId, GameData.Bitboard);
-
         ulong Bitmask = Bitmath.GetBitmask(TileId);
 
         if (CurrentGameState == GameState.NoSelection) {
             // Try to select Piece
+
+            PieceId pieceId = PieceManager.GetPieceId(TileId, GameData.Bitboard);
 
             if (!PieceManager.IsPiece(pieceId) || PieceManager.IsEnemy(pieceId, GameData.TurnColor)) {
                 // Not a valid Selection
@@ -150,10 +149,24 @@ public partial class Main : Node2D {
             CurrentGameState = GameState.PieceSelected;
         } else {
             // Try to Move Piece
-            ulong MoveBitmask = Bitmask & selectedPiece.Moves;
+            ulong moveBitmask = Bitmask & selectedPiece.Moves;
 
-            if (MoveBitmask != 0) {
-                MovePiece(pieceId, MoveBitmask);
+            if (moveBitmask != 0) {
+                ulong captureBitMask = moveBitmask;
+
+                if (GameData.EnPassantBitboard != 0 && selectedPiece.Type == PieceType.Pawn) {
+                    // Check if Move was En Passant
+                    ulong enPassantMask = GameData.TurnColor == TeamColor.White ? moveBitmask << 8 : moveBitmask >> 8;
+
+                    if ((enPassantMask & GameData.EnPassantBitboard) != 0) {
+                        // Move was En Passant
+                        captureBitMask = enPassantMask;
+                    }
+                }
+
+                PieceId capturingPieceId = PieceManager.GetPieceId(BitOperations.TrailingZeroCount(captureBitMask), GameData.Bitboard);
+
+                MovePiece(capturingPieceId, moveBitmask, captureBitMask);
 
                 // En Passant
                 GameData.EnPassantBitboard = 0UL;
@@ -162,9 +175,9 @@ public partial class Main : Node2D {
                     // selectedPiece is Pawn
                     if ((selectedPiece.BitMask & 71776119061217280) != 0 || (selectedPiece.BitMask & 65280) != 0) {
                         // selectedPiece was in Starting Pos
-                        if ((MoveBitmask & 1095216660480) != 0 || (MoveBitmask & 4278190080) != 0) {
-                            // selectedPiece moved 2 squares
-                            GameData.EnPassantBitboard = MoveBitmask;
+                        if ((moveBitmask & 1095216660480) != 0 || (moveBitmask & 4278190080) != 0) {
+                            // Pawn moved 2 Squares. Mark as En Passant-able
+                            GameData.EnPassantBitboard = moveBitmask;
                         }
                     }
                 }
@@ -194,17 +207,17 @@ public partial class Main : Node2D {
 
         selectedPiece = new(tileInt, pieceId, PieceManager.GetPieceType(pieceId), GameData.PieceMoves[tileInt], bitMask);
     }
-    private void MovePiece(PieceId pieceId, ulong MoveBitmask) {
+    private void MovePiece(PieceId pieceId, ulong moveBitmask, ulong captureBitMask) {
         // Moves the given Piece to the given Tile
 
-        // Clear Target Cell
+        // Capture Piece
         if ((int)pieceId >= 0) {
-            GameData.Bitboard[(int)pieceId] ^= MoveBitmask;
+            GameData.Bitboard[(int)pieceId] ^= captureBitMask;
         }
 
         // Move Piece
         GameData.Bitboard[(int)selectedPiece.Id] ^= selectedPiece.BitMask;
-        GameData.Bitboard[(int)selectedPiece.Id] |= MoveBitmask;
+        GameData.Bitboard[(int)selectedPiece.Id] |= moveBitmask;
     }
 
     // * Gamestate Funcs
