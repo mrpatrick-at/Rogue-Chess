@@ -166,31 +166,31 @@ public partial class Main : Node2D {
 
                 PieceId targetPieceId = PieceManager.GetPieceId(BitOperations.TrailingZeroCount(captureBitMask), GameData.Bitboard);
 
-                MovePiece(targetPieceId, moveBitmask, captureBitMask);
+                MovePiece(selectedPiece.Id, selectedPiece.BitMask, moveBitmask, targetPieceId, captureBitMask);
 
                 // En Passant
                 GameData.EnPassantBitboard = 0UL;
 
                 if (selectedPiece.Type == PieceType.Pawn) {
                     // selectedPiece is Pawn
-                    if ((selectedPiece.BitMask & 71776119061217280) != 0 || (selectedPiece.BitMask & 65280) != 0) {
+                    if ((selectedPiece.BitMask & 71776119061217280UL) != 0 || (selectedPiece.BitMask & 65280UL) != 0) {
                         // selectedPiece was in Starting Pos
-                        if ((moveBitmask & 1095216660480) != 0 || (moveBitmask & 4278190080) != 0) {
+                        if ((moveBitmask & 1095216660480UL) != 0 || (moveBitmask & 4278190080UL) != 0) {
                             // Pawn moved 2 Squares. Mark as En Passant-able
                             GameData.EnPassantBitboard = moveBitmask;
                         }
                     }
                 } else if (selectedPiece.Type == PieceType.King) {
                     if (GameData.TurnColor == TeamColor.White) {
-                        if ((GameData.CastlingBitboard & 1152921504606846976) != 0) {
+                        if ((GameData.CastlingBitboard & 1152921504606846976UL) != 0) {
                             // White King hasn't moved before
-                            if (captureBitMask == 288230376151711744) {
+                            if (captureBitMask == 288230376151711744UL) {
                                 // White King castled left
-                                // TODO: Move Rook on King castling
+                                MovePiece(PieceId.W_ROOK, 72057594037927936UL, 576460752303423488UL, PieceId.None, 0UL);
                                 GD.Print("White King castled left");
                             } else if (captureBitMask == 4611686018427387904) {
                                 // White King castled right
-                                // TODO: Move Rook on King castling
+                                MovePiece(PieceId.W_ROOK, 9223372036854775808UL, 2305843009213693952UL, PieceId.None, 0UL);
                                 GD.Print("White King castled right");
                             }
                         }
@@ -199,11 +199,11 @@ public partial class Main : Node2D {
                             // Black King hasn't moved before
                             if (captureBitMask == 4) {
                                 // Black King castled left
-                                // TODO: Move Rook on King castling
+                                MovePiece(PieceId.B_ROOK, 1UL, 8UL, PieceId.None, 0UL);
                                 GD.Print("Black King castled left");
                             } else if (captureBitMask == 64) {
                                 // Black King castled right
-                                // TODO: Move Rook on King castling
+                                MovePiece(PieceId.B_ROOK, 128UL, 32UL, PieceId.None, 0UL);
                                 GD.Print("Black King castled right");
                             }
                         }
@@ -238,17 +238,17 @@ public partial class Main : Node2D {
 
         selectedPiece = new(tileInt, pieceId, PieceManager.GetPieceType(pieceId), GameData.PieceMoves[tileInt], bitMask);
     }
-    private void MovePiece(PieceId pieceId, ulong moveBitmask, ulong captureBitMask) {
+    private void MovePiece(PieceId pieceId, ulong pieceBitMask, ulong targetBitmask, PieceId targetPieceId, ulong captureBitMask) {
         // Moves the given Piece to the given Tile
 
         // Capture Piece
-        if ((int)pieceId >= 0) {
-            GameData.Bitboard[(int)pieceId] ^= captureBitMask;
+        if (targetPieceId != PieceId.None) {
+            GameData.Bitboard[(int)targetPieceId] &= ~captureBitMask;
         }
 
         // Move Piece
-        GameData.Bitboard[(int)selectedPiece.Id] ^= selectedPiece.BitMask;
-        GameData.Bitboard[(int)selectedPiece.Id] |= moveBitmask;
+        GameData.Bitboard[(int)pieceId] &= ~pieceBitMask;
+        GameData.Bitboard[(int)pieceId] |= targetBitmask;
     }
 
     // * Gamestate Funcs

@@ -292,6 +292,8 @@ public static partial class MoveManager {
     private static ulong MakeKingMoves(ulong bitMask, int piecePos, ulong occupationBitboard, ulong threatenedTiles, ulong castlingBitboard, TeamColor pieceColor) {
         ulong Moves = KingMoves[piecePos] & ~threatenedTiles;
 
+        // FIX: Block Castling when King is in Check / when castling would put it in check
+
         if (pieceColor == TeamColor.White) {
             if ((castlingBitboard & 1152921504606846976) != 0) {
                 // White King in starting Pos
