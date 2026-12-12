@@ -187,11 +187,9 @@ public partial class Main : Node2D {
                             if (captureBitMask == 288230376151711744UL) {
                                 // White King castled left
                                 MovePiece(PieceId.W_ROOK, 72057594037927936UL, 576460752303423488UL, PieceId.None, 0UL);
-                                GD.Print("White King castled left");
                             } else if (captureBitMask == 4611686018427387904) {
                                 // White King castled right
                                 MovePiece(PieceId.W_ROOK, 9223372036854775808UL, 2305843009213693952UL, PieceId.None, 0UL);
-                                GD.Print("White King castled right");
                             }
                         }
                     } else {
@@ -200,11 +198,9 @@ public partial class Main : Node2D {
                             if (captureBitMask == 4) {
                                 // Black King castled left
                                 MovePiece(PieceId.B_ROOK, 1UL, 8UL, PieceId.None, 0UL);
-                                GD.Print("Black King castled left");
                             } else if (captureBitMask == 64) {
                                 // Black King castled right
                                 MovePiece(PieceId.B_ROOK, 128UL, 32UL, PieceId.None, 0UL);
-                                GD.Print("Black King castled right");
                             }
                         }
                     }
