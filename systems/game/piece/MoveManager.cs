@@ -97,32 +97,32 @@ public static partial class MoveManager {
     // --- Private Funcs ---
     private static ulong[] MakeTeamMoves(ulong[] bitboard, TeamColor pieceColor, ulong occupationBitboard, ulong friendlyBitboard, ulong enemyBitboard, ulong threatenedTiles, ulong enPassantBitboard, bool isEnemy) {
         // Make Moves for all Pieces of the requested Team
-        ulong[] TeamMoves = new ulong[64];
+        ulong[] teamMoves = new ulong[64];
 
         for (int i = 0; i < 6; i++) {
             // Loop thru every Type of Piece
 
             int pieceId = i + 6 * (int)pieceColor;
-            ulong PieceUlong = bitboard[pieceId];
+            ulong pieceUlong = bitboard[pieceId];
 
-            if (PieceUlong == 0) {
+            if (pieceUlong == 0) {
                 // No Pieces of this Type
                 continue;
             }
 
             PieceType pieceType = PieceManager.GetPieceType((PieceId)pieceId);
 
-            ulong[] PieceBitmasks = PieceManager.SplitPieceUlongintoBitmasks(PieceUlong);
+            ulong[] pieceBitmasks = PieceManager.SplitPieceUlongintoBitmasks(pieceUlong);
 
-            foreach (ulong bitMask in PieceBitmasks) {
+            foreach (ulong bitMask in pieceBitmasks) {
                 // Loop for every Piece of this Type
-                int PiecePos = BitOperations.TrailingZeroCount(bitMask);
+                int piecePos = BitOperations.TrailingZeroCount(bitMask);
 
-                ulong PieceMoves = pieceType switch {
+                ulong pieceMoves = pieceType switch {
                     PieceType.Pawn =>
                         MakePawnMoves(bitMask, pieceColor, occupationBitboard, enemyBitboard, enPassantBitboard, isEnemy),
                     PieceType.Knight =>
-                        KnightMoves[PiecePos],
+                        KnightMoves[piecePos],
                     PieceType.Rook =>
                         MakeSlideMoves(bitMask, occupationBitboard, SlideType.Rook),
                     PieceType.Bishop =>
@@ -131,17 +131,17 @@ public static partial class MoveManager {
                         MakeSlideMoves(bitMask, occupationBitboard, SlideType.Rook)
                         | MakeSlideMoves(bitMask, occupationBitboard, SlideType.Bishop),
                     PieceType.King =>
-                        MakeKingMoves(bitMask, PiecePos, occupationBitboard, threatenedTiles, pieceColor),
+                        MakeKingMoves(bitMask, piecePos, occupationBitboard, threatenedTiles, pieceColor),
                     _ => 0
                 };
 
-                PieceMoves &= ~friendlyBitboard;
+                pieceMoves &= ~friendlyBitboard;
 
-                TeamMoves[PiecePos] = PieceMoves;
+                teamMoves[piecePos] = pieceMoves;
             }
         }
 
-        return TeamMoves;
+        return teamMoves;
     }
     // * King Safety
     private static ulong MakePinsAndCheckBreaks(int kingPos, ulong bitMask, ulong[] bitboard, TeamColor pieceColor, ulong occupationBitboard, ulong enemyBitboard, ulong friendlyBitboard) {
@@ -292,24 +292,41 @@ public static partial class MoveManager {
     private static ulong MakeKingMoves(ulong bitMask, int piecePos, ulong occupationBitboard, ulong threatenedTiles, TeamColor pieceColor) {
         ulong Moves = KingMoves[piecePos] & ~threatenedTiles;
 
+        GD.Print("========================");
+
         if (pieceColor == TeamColor.White) {
             if ((bitMask & 1152921504606846976) != 0) {
-                GD.Print("White King in starting Pos");
+                // White King in starting Pos
                 if ((occupationBitboard & 72057594037927936) != 0) {
-                    GD.Print("White Left Rook in starting Pos");
+                    // White left Rook in starting Pos
+                    if ((occupationBitboard & 1008806316530991104) == 0) {
+                        // No Pieces in the way. White can castle left
+                        Moves |= 288230376151711744;
+                    }
                 }
                 if ((occupationBitboard & 9223372036854775808) != 0) {
-                    GD.Print("White Right Rook in starting Pos");
+                    // White right Rook in starting Pos
+                    if ((occupationBitboard & 6917529027641081856) == 0) {
+                        // No Pieces in the way. White can castle right
+                        Moves |= 4611686018427387904;
+                    }
                 }
             }
         } else {
             if ((bitMask & 16) != 0) {
-                GD.Print("Black King in starting Pos");
+                // Black King in starting Pos
                 if ((occupationBitboard & 1) != 0) {
-                    GD.Print("Black Left Rook in starting Pos");
+                    // Black left Rook in starting Pos
+                    if ((occupationBitboard & 14) == 0) {
+                        // No Pieces in the way. Black can castle left
+                        Moves |= 4;
+                    }
                 }
                 if ((occupationBitboard & 128) != 0) {
-                    GD.Print("Black Right Rook in starting Pos");
+                    // Black right Rook in starting Pos
+                    if ((occupationBitboard & 96) == 0) {
+                        Moves |= 64;
+                    }
                 }
             }
         }
