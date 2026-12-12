@@ -44,7 +44,7 @@ public static partial class MoveManager {
         ],
     ];
     // --- Public Funcs ---
-    public static (ulong[], ulong) MakeAllMoves(ulong[] bitboard, TeamColor TurnColor, ulong occupationBitboard, ulong WhiteBitboard, ulong BlackBitboard, ulong enPassantBitboard) {
+    public static (ulong[], ulong) MakeAllMoves(ulong[] bitboard, TeamColor TurnColor, ulong occupationBitboard, ulong WhiteBitboard, ulong BlackBitboard, ulong enPassantBitboard, ulong castlingBitboard) {
         // Calcs valid Moves and Tiles the Enemy is threatening
         ulong threatenedTiles = new();
 
@@ -60,7 +60,7 @@ public static partial class MoveManager {
         // }
 
         // Make Friendly Moves
-        ulong[] Moves = MakeTeamMoves(bitboard, TurnColor, occupationBitboard, friendlyBitboard, enemyBitboard, threatenedTiles, enPassantBitboard, false);
+        ulong[] Moves = MakeTeamMoves(bitboard, TurnColor, occupationBitboard, friendlyBitboard, enemyBitboard, threatenedTiles, enPassantBitboard, castlingBitboard, false);
 
         // Check King Safety
         ulong kingBitmask = bitboard[5 + 6 * (int)TurnColor];
@@ -95,7 +95,7 @@ public static partial class MoveManager {
     }
 
     // --- Private Funcs ---
-    private static ulong[] MakeTeamMoves(ulong[] bitboard, TeamColor pieceColor, ulong occupationBitboard, ulong friendlyBitboard, ulong enemyBitboard, ulong threatenedTiles, ulong enPassantBitboard, bool isEnemy) {
+    private static ulong[] MakeTeamMoves(ulong[] bitboard, TeamColor pieceColor, ulong occupationBitboard, ulong friendlyBitboard, ulong enemyBitboard, ulong threatenedTiles, ulong enPassantBitboard, ulong castlingBitboard, bool isEnemy) {
         // Make Moves for all Pieces of the requested Team
         ulong[] teamMoves = new ulong[64];
 
@@ -131,7 +131,7 @@ public static partial class MoveManager {
                         MakeSlideMoves(bitMask, occupationBitboard, SlideType.Rook)
                         | MakeSlideMoves(bitMask, occupationBitboard, SlideType.Bishop),
                     PieceType.King =>
-                        MakeKingMoves(bitMask, piecePos, occupationBitboard, threatenedTiles, pieceColor),
+                        MakeKingMoves(bitMask, piecePos, occupationBitboard, threatenedTiles, castlingBitboard, pieceColor),
                     _ => 0
                 };
 
@@ -289,22 +289,20 @@ public static partial class MoveManager {
         }
         return Moves;
     }
-    private static ulong MakeKingMoves(ulong bitMask, int piecePos, ulong occupationBitboard, ulong threatenedTiles, TeamColor pieceColor) {
+    private static ulong MakeKingMoves(ulong bitMask, int piecePos, ulong occupationBitboard, ulong threatenedTiles, ulong castlingBitboard, TeamColor pieceColor) {
         ulong Moves = KingMoves[piecePos] & ~threatenedTiles;
 
-        GD.Print("========================");
-
         if (pieceColor == TeamColor.White) {
-            if ((bitMask & 1152921504606846976) != 0) {
+            if ((castlingBitboard & 1152921504606846976) != 0) {
                 // White King in starting Pos
-                if ((occupationBitboard & 72057594037927936) != 0) {
+                if ((castlingBitboard & 72057594037927936) != 0) {
                     // White left Rook in starting Pos
                     if ((occupationBitboard & 1008806316530991104) == 0) {
                         // No Pieces in the way. White can castle left
                         Moves |= 288230376151711744;
                     }
                 }
-                if ((occupationBitboard & 9223372036854775808) != 0) {
+                if ((castlingBitboard & 9223372036854775808) != 0) {
                     // White right Rook in starting Pos
                     if ((occupationBitboard & 6917529027641081856) == 0) {
                         // No Pieces in the way. White can castle right
@@ -313,18 +311,19 @@ public static partial class MoveManager {
                 }
             }
         } else {
-            if ((bitMask & 16) != 0) {
+            if ((castlingBitboard & 16) != 0) {
                 // Black King in starting Pos
-                if ((occupationBitboard & 1) != 0) {
+                if ((castlingBitboard & 1) != 0) {
                     // Black left Rook in starting Pos
                     if ((occupationBitboard & 14) == 0) {
                         // No Pieces in the way. Black can castle left
                         Moves |= 4;
                     }
                 }
-                if ((occupationBitboard & 128) != 0) {
+                if ((castlingBitboard & 128) != 0) {
                     // Black right Rook in starting Pos
                     if ((occupationBitboard & 96) == 0) {
+                        // No Pieces in the way. Black can castle right
                         Moves |= 64;
                     }
                 }

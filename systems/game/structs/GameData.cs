@@ -5,13 +5,15 @@ using Chess.systems.game.piece;
 using Chess.systems.game.enums;
 
 namespace Chess.systems.game.structs;
+
 public struct GameData() {
     // --- Bitboards ---
     public ulong[] Bitboard = DataManager.ResetPieces(); // Current Positions of all Pieces
     // --- Move Data ---
-    private readonly (ulong[] PieceMoves, ulong ThreatenedTiles) MoveData => MoveManager.MakeAllMoves(Bitboard, TurnColor, AllOccupations, WhiteOccupations, BlackOccupations, EnPassantBitboard);
+    private readonly (ulong[] PieceMoves, ulong ThreatenedTiles) MoveData => MoveManager.MakeAllMoves(Bitboard, TurnColor, AllOccupations, WhiteOccupations, BlackOccupations, EnPassantBitboard, CastlingBitboard);
     public readonly ulong[] PieceMoves => MoveData.PieceMoves; // Moves for all Pieces
     public ulong EnPassantBitboard = 0UL;
+    public ulong CastlingBitboard = 10448351135499550865UL;
     public readonly ulong ThreatenedTiles => MoveData.ThreatenedTiles; // Tiles Threatened by Enemy Pieces
     // --- Occupation Boards --- (1 Bit for each Tile)
     public readonly ulong AllOccupations => WhiteOccupations | BlackOccupations; // Tiles Occupied Pieces of any Color

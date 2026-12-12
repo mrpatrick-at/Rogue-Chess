@@ -164,9 +164,9 @@ public partial class Main : Node2D {
                     }
                 }
 
-                PieceId capturingPieceId = PieceManager.GetPieceId(BitOperations.TrailingZeroCount(captureBitMask), GameData.Bitboard);
+                PieceId targetPieceId = PieceManager.GetPieceId(BitOperations.TrailingZeroCount(captureBitMask), GameData.Bitboard);
 
-                MovePiece(capturingPieceId, moveBitmask, captureBitMask);
+                MovePiece(targetPieceId, moveBitmask, captureBitMask);
 
                 // En Passant
                 GameData.EnPassantBitboard = 0UL;
@@ -180,7 +180,38 @@ public partial class Main : Node2D {
                             GameData.EnPassantBitboard = moveBitmask;
                         }
                     }
+                } else if (selectedPiece.Type == PieceType.King) {
+                    if (GameData.TurnColor == TeamColor.White) {
+                        if ((GameData.CastlingBitboard & 1152921504606846976) != 0) {
+                            // White King hasn't moved before
+                            if (captureBitMask == 288230376151711744) {
+                                // White King castled left
+                                // TODO: Move Rook on King castling
+                                GD.Print("White King castled left");
+                            } else if (captureBitMask == 4611686018427387904) {
+                                // White King castled right
+                                // TODO: Move Rook on King castling
+                                GD.Print("White King castled right");
+                            }
+                        }
+                    } else {
+                        if ((GameData.CastlingBitboard & 16) != 0) {
+                            // Black King hasn't moved before
+                            if (captureBitMask == 4) {
+                                // Black King castled left
+                                // TODO: Move Rook on King castling
+                                GD.Print("Black King castled left");
+                            } else if (captureBitMask == 64) {
+                                // Black King castled right
+                                // TODO: Move Rook on King castling
+                                GD.Print("Black King castled right");
+                            }
+                        }
+                    }
                 }
+
+                // If Piece in CastlingBitboard, remove it from CastlingBitboard
+                GameData.CastlingBitboard &= ~selectedPiece.BitMask;
 
                 // GD.Print("GAMESTATE- Moved Piece with Id: ", pieceId, " to Tile: ", TileId);
 
