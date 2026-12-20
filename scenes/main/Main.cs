@@ -32,7 +32,7 @@ public partial class Main : Node2D {
     private float[] PieceOffsets = new float[64];
     // * Tile Vars
     private int HoveredTile = -1; // Currently Dorment
-    private int[] TileStates = new int[64];
+    // private int[] TileStates = new int[64];
     // * Gamestate Vars
     private GameState gameState = GameState.Loading;
     private GameData gameData = new();
@@ -90,8 +90,6 @@ public partial class Main : Node2D {
     // --- Signal Funcs ---
     public void OnMouseStateChanged(int MouseTileInt, Clicktype Clicktype) {
 
-        BoardManager.RemoveTileHighlight(TileStates, (int)TileHighlight.Highlighted);
-
         if (MouseTileInt == -1) {
             // Outside Board
             return;
@@ -99,15 +97,11 @@ public partial class Main : Node2D {
 
         switch (Clicktype) {
             case Clicktype.None:
-                if (gameState == GameState.NoSelection) {
-                    TileStates[MouseTileInt] = (int)TileHighlight.Highlighted;
-                }
-
                 selectedPiece.Pos = MouseTileInt;
                 break;
 
             case Clicktype.Left:
-                BoardManager.RemoveTileHighlight(TileStates, (int)TileHighlight.Selected);
+                // BoardManager.RemoveTileHighlight(TileStates, (int)TileHighlight.Selected);
                 OnLMB(MouseTileInt);
                 break;
 
@@ -120,7 +114,7 @@ public partial class Main : Node2D {
                 break;
         }
 
-        RendererObj.UpdateTileStates(TileStates);
+        RendererObj.SetHoveredTile(MouseTileInt);
     }
 
     // --- Public Funcs ---
@@ -145,7 +139,7 @@ public partial class Main : Node2D {
             // GD.Print("GAMESTATE- Selected Piece with Id: ", pieceId, " on Tile: ", TileId);
 
             // Highlight Possible Moves
-            TileStates[TileId] = (int)TileHighlight.Selected;
+            // TileStates[TileId] = (int)TileHighlight.Selected;
             gameState = GameState.PieceSelected;
         } else {
             // Try to Move Piece
@@ -216,7 +210,8 @@ public partial class Main : Node2D {
 
             // Unhighlight Possible Moves
             gameState = GameState.NoSelection;
-            BoardManager.RemoveTileHighlight(TileStates, (int)TileHighlight.Moves);
+            // RendererObj.SetTileStates(new int[64]);
+            // BoardManager.RemoveTileHighlight(TileStates, (int)TileHighlight.Moves);
         }
 
         UpdateShaderData();
@@ -274,14 +269,15 @@ public partial class Main : Node2D {
             RendererObj.UpdatePiecePosistions(PiecePositions);
 
         } else if (gameState == GameState.PieceSelected) {
+            int[] tileStates = new int[64];
             for (int i = 0; i < 64; i++) {
                 i += BitOperations.TrailingZeroCount(selectedPiece.Moves >> i);
                 if (i >= 64) {
                     break;
                 }
-                TileStates[i] = (int)TileHighlight.Moves;
+                tileStates[i] = (int)TileHighlight.Moves;
             }
-            RendererObj.UpdateTileStates(TileStates);
+            RendererObj.SetTileStates(tileStates);
         }
     }
 }

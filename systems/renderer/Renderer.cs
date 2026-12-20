@@ -4,6 +4,8 @@ using System.Linq;
 
 using Chess.systems.game.consts;
 using Chess.systems.renderer.classes;
+using System.Reflection.Metadata;
+using System.Runtime.Intrinsics.X86;
 
 namespace Chess.systems.renderer;
 
@@ -36,6 +38,10 @@ public partial class Renderer : Node2D {
     // Layer Vars
     private Rect2 RenderRect;
     private Transform2D BoardTransform;
+    // Tile Highlighting
+    private int HoveredTile = -1;
+    private int[] RequestedTileStates = new int[64];
+    private int[] TileStates = new int[64];
     // --- Override Methods ---
     public override void _Ready() {
         ApplyGrid();
@@ -49,7 +55,27 @@ public partial class Renderer : Node2D {
     public override void _Process(double delta) {
     }
     // --- Public Methods ---
-    public void UpdateTileStates(int[] TileStates) {
+    public void SetHoveredTile(int newHoveredTile) {
+        // Sets the Hovered Tile and then converts and sends it to the Shader
+        if (HoveredTile >= 0) {
+            TileStates[HoveredTile] = RequestedTileStates[HoveredTile];
+            // TileStates[HoveredTile] = 0;
+
+        }
+
+        if (newHoveredTile >= 0) {
+            TileStates[newHoveredTile] = 1;
+        }
+
+        HoveredTile = newHoveredTile;
+
+        BoardLayer.SetShaderParameter("TileStates", TileStates);
+    }
+    public void SetTileStates(int[] newTileStates) {
+        RequestedTileStates = newTileStates;
+
+        // TileStates = RequestedTileStates;
+
         BoardLayer.SetShaderParameter("TileStates", TileStates);
     }
     public void UpdatePiecePosistions(int[] PiecePosistions) {

@@ -27,7 +27,6 @@ public static class BoardManager {
 
         return TileStates;
     }
-
     // * Debug Funcs
     public static string GetPieceString(int pieceType) {
         return Enum.GetName(typeof(PieceType), pieceType);

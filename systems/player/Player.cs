@@ -63,6 +63,20 @@ public partial class Player : Node2D {
     // public methods
 
     // private methods
+    private void HandleMouseInput(InputEventMouseButton MouseInput) {
+        if (!MouseInput.Pressed) {
+            return;
+        }
+
+        int Click = MouseInput.ButtonIndex switch {
+            MouseButton.Left => (int)Clicktype.Left,
+            MouseButton.Right => (int)Clicktype.Right,
+            MouseButton.Middle => (int)Clicktype.Middle,
+            _ => (int)Clicktype.None
+        };
+
+        EmitSignal(SignalName.MouseStateChanged, MouseTileInt, Click);
+    }
     private static int ConvertVec2ToTileInt(Vector2 MousePos) {
         // Takes a vec2, and if inside board returns the TileInt, else returns -1
 
@@ -77,20 +91,6 @@ public partial class Player : Node2D {
         // Outside Board
 
         return -1;
-    }
-    private void HandleMouseInput(InputEventMouseButton MouseInput) {
-        if (!MouseInput.Pressed) {
-            return;
-        }
-
-        int Click = MouseInput.ButtonIndex switch {
-            MouseButton.Left => (int)Clicktype.Left,
-            MouseButton.Right => (int)Clicktype.Right,
-            MouseButton.Middle => (int)Clicktype.Middle,
-            _ => (int)Clicktype.None
-        };
-
-        EmitSignal(SignalName.MouseStateChanged, MouseTileInt, Click);
     }
     private void HandleKeyInput(InputEventKey KeyInput) {
         if (KeyInput.IsActionReleased("_input_esc")) {

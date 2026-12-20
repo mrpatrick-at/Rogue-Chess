@@ -20,9 +20,10 @@ const vec4 OverlayColors[5] = vec4[5](
 
 // --- Piece Vars ---
 uniform int PiecePosistions[64];
-
-uniform int TileStates[64];
 uniform float PieceOffsets[64];
+
+// Tile Highlighting
+uniform int TileStates[64];
 
 //void vertex() {
 	//VERTEX.y *= -1.;

@@ -7,6 +7,19 @@ namespace Chess.systems.math;
 
 public static partial class Bitmath {
     // --- Public Funcs ---
+    public static int[] ConvertUlongIntoIntArray(ulong Bitboard, int TargetValue) {
+        int[] tileStates = new int[64];
+
+        for (int i = 0; i < 64; i++) {
+            i += BitOperations.TrailingZeroCount(Bitboard >> i);
+            if (i >= 64) {
+                break;
+            }
+            tileStates[i] = TargetValue;
+        }
+
+        return tileStates;
+    }
     public static ulong GetBitmask(int tileId) {
         // Gets the Bitmask for a given Index
         return 1UL << tileId;
