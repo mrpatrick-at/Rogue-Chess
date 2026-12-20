@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Chess.systems.game.consts;
 using Chess.systems.game.board;
 using Chess.systems.player.enums;
+using Chess.systems.game.data;
 
 namespace Chess.systems.player;
 // enums
@@ -11,7 +12,7 @@ public partial class Player : Node2D {
     // consts
     // exports
     // signals
-    [Signal] public delegate void MouseStateChangedEventHandler(Vector2I MouseBoardPos, Clicktype Clicktype);
+    [Signal] public delegate void MouseStateChangedEventHandler(int MouseTileInt, Clicktype Clicktype);
     [Signal] public delegate void ToggleEscMenuEventHandler();
     // --- Public Vars ---
     // public Board board;
@@ -24,7 +25,7 @@ public partial class Player : Node2D {
     public ulong SelectedPieceMoves;
     // --- Private Vars ---
     private Vector2 MousePos = Vector2.Zero;
-    private Vector2I MouseBoardPos = Vector2I.Zero;
+    private int MouseTileInt = -1;
     // --- Override Methods ---
     public override void _Ready() {
         // BoardContainer = GetNode<CenterContainer>("BoardContainer");
@@ -36,17 +37,14 @@ public partial class Player : Node2D {
     public override void _Process(double delta) {
         MousePos = GetGlobalMousePosition();
 
-        Vector2I NewMouseBoardPos = new(-1, -1);
+        int newMouseTileInt = ConvertVec2ToTileInt(MousePos);
 
-        if (BoardManager.IsVecInsideBoard(MousePos)) {
-            NewMouseBoardPos = (Vector2I)MousePos / Consts.CellPixelSize;
+        if (MouseTileInt != newMouseTileInt) {
+            // Hovered Tile is diffrent then last hovered Tile
+            EmitSignal(SignalName.MouseStateChanged, newMouseTileInt, (int)Clicktype.None);
         }
 
-        if (NewMouseBoardPos != MouseBoardPos) {
-            EmitSignal(SignalName.MouseStateChanged, NewMouseBoardPos, (int)Clicktype.None);
-        }
-
-        MouseBoardPos = NewMouseBoardPos;
+        MouseTileInt = newMouseTileInt;
     }
 
     public override void _Input(InputEvent @event) {
@@ -65,6 +63,21 @@ public partial class Player : Node2D {
     // public methods
 
     // private methods
+    private static int ConvertVec2ToTileInt(Vector2 MousePos) {
+        // Takes a vec2, and if inside board returns the TileInt, else returns -1
+
+        if (MousePos.X >= 0 && MousePos.X < Consts.BoardPixelSize.X && MousePos.Y >= 0 && MousePos.Y < Consts.BoardPixelSize.Y) {
+            // Is inside board
+
+            Vector2I boardPos = (Vector2I)MousePos / Consts.CellPixelSize;
+
+            return boardPos.X + boardPos.Y * Consts.BoardSize.X;
+        }
+
+        // Outside Board
+
+        return -1;
+    }
     private void HandleMouseInput(InputEventMouseButton MouseInput) {
         if (!MouseInput.Pressed) {
             return;
@@ -77,7 +90,7 @@ public partial class Player : Node2D {
             _ => (int)Clicktype.None
         };
 
-        EmitSignal(SignalName.MouseStateChanged, MouseBoardPos, Click);
+        EmitSignal(SignalName.MouseStateChanged, MouseTileInt, Click);
     }
     private void HandleKeyInput(InputEventKey KeyInput) {
         if (KeyInput.IsActionReleased("_input_esc")) {

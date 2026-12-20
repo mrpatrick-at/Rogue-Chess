@@ -3,27 +3,35 @@ using System;
 using System.Numerics;
 
 using Chess.systems.game.consts;
+using Chess.systems.game.enums;
+using Chess.systems.math;
 
 namespace Chess.systems.game.board;
 
 // enums
 public static class BoardManager {
+    // Handles the visual Board
+
     // --- Consts ---
     // --- Public vars ---
     // --- Private vars ---
-
     // --- Public Funcs ---
-    public static bool IsVecInsideBoard(Godot.Vector2 Vec) {
-        if (Vec.X >= 0 && Vec.X < Consts.BoardPixelSize.X && Vec.Y >= 0 && Vec.Y < Consts.BoardPixelSize.Y) {
-            return true;
+    // --- Public Funcs ---
+    // * Highlighting Funcs
+    public static int[] RemoveTileHighlight(int[] TileStates, int TargetState) {
+        for (int i = 0; i < TileStates.Length; i++) {
+            if (TileStates[i] == TargetState) {
+                TileStates[i] = (int)TileHighlight.None;
+            }
         }
-        return false;
+
+        return TileStates;
     }
-    public static int GetTileIdFromBitmask(ulong Bitmask) {
-        return BitOperations.TrailingZeroCount(Bitmask);
+
+    // * Debug Funcs
+    public static string GetPieceString(int pieceType) {
+        return Enum.GetName(typeof(PieceType), pieceType);
     }
-    // public static string GetPieceString(int PieceInt) {
-    //     return Enum.GetName(typeof(Piece.Name), PieceInt);
-    // }
+
     // --- Private Funcs ---
 }

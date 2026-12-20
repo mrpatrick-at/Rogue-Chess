@@ -1,13 +1,18 @@
 using Godot;
 using Godot.Collections;
 using System;
+using System.Numerics;
 
 namespace Chess.systems.math;
+
 public static partial class Bitmath {
     // --- Public Funcs ---
-    public static ulong GetBitmask(int TileId) {
+    public static ulong GetBitmask(int tileId) {
         // Gets the Bitmask for a given Index
-        return 1UL << TileId;
+        return 1UL << tileId;
+    }
+    public static int GetTileIdFromBitmask(ulong Bitmask) {
+        return BitOperations.TrailingZeroCount(Bitmask);
     }
     public static ulong ShiftBitmask(ulong Bitmask, ulong occupationBitboard, ulong boardEdge, Func<ulong, int, ulong> shiftDirection) {
         // Shifts the given Bitmask into the given Direction till it hits something in the occupationBoard or reaches maxShift.

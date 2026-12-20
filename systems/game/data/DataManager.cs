@@ -1,14 +1,19 @@
 using Godot;
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 
-using Chess.systems.math;
+using Chess.systems.game.consts;
 using Chess.systems.game.enums;
+using Chess.systems.math;
+
 
 namespace Chess.systems.game.data;
 
 // enums
 public static class DataManager {
+    // Handles interaction between most Data
+
     // --- Consts ---
     // --- Public vars ---
     // --- Private vars ---
@@ -19,51 +24,108 @@ public static class DataManager {
         [PieceId.B_ROOK, PieceId.B_KNIGHT, PieceId.B_BISHOP, PieceId.B_QUEEN,
         PieceId.B_KING, PieceId.B_BISHOP, PieceId.B_KNIGHT, PieceId.B_ROOK];
     // --- Public Funcs ---
+    // * Piece Funcs
+    public static PieceType GetPieceType(PieceId pieceId) {
+        return (PieceType)((int)pieceId % 6);
+    }
+    public static TeamColor GetPieceColor(PieceId pieceId) {
+        return (TeamColor)((int)pieceId / 6);
+    }
+    public static bool IsEnemy(PieceId pieceId, TeamColor TurnColor) {
+        TeamColor PieceColor = GetPieceColor(pieceId);
+
+        if (PieceColor == TurnColor) {
+            return false;
+        }
+
+        return true;
+    }
+    public static PieceId GetPieceId(ulong bitMask, ulong[] bitBoard) {
+        // Returns the Type of Piece on the requested Tile. (Returns -1 if no Piece)
+
+        for (int i = 0; i < 12; i++) {
+            if ((bitBoard[i] & bitMask) != 0) {
+                return (PieceId)i;
+            }
+        }
+
+        return PieceId.None;
+    }
+
+    public static ulong[] SplitPieceUlongintoBitmasks(ulong pieceUlong) {
+        // Converts a pieceUlong into an array of bitMasks
+        List<ulong> pieceBitmasks = new();
+
+        ulong Pieces = pieceUlong;
+
+        while (Pieces != 0) {
+            int pos = BitOperations.TrailingZeroCount(Pieces);
+
+            ulong Bitmask = 1UL << pos;
+            pieceBitmasks.Add(Bitmask);
+
+            Pieces &= ~Bitmask;
+        }
+
+        return pieceBitmasks.ToArray();
+    }
+
+    // * Board Resetting
     public static ulong[] ResetPieces() {
         // Returns a Fresh Bitboard with Starting Piece Positions.
         ulong[] Bitboard = new ulong[12];
 
         for (int i = 0; i < 64; i++) {
-            ulong PosBitmask = Bitmath.GetBitmask(i);
-            PieceId PieceID = CalcPiece(PosBitmask, i);
+            ulong bitMask = Bitmath.GetBitmask(i);
+
+            PieceId PieceID = CalcPiece(bitMask, i);
+
             if (PieceID == PieceId.None) {
                 // No Piece on Tile
                 continue;
             }
 
-            Bitboard[(int)PieceID] |= PosBitmask;
+            Bitboard[(int)PieceID] |= bitMask;
         }
 
         return Bitboard;
     }
 
     public static ulong MakeOccupationBoard(TeamColor Color, ulong[] Bitboard) {
-        ulong NewOccupationBoard = 0;
+        ulong newOccupationBoard = 0;
 
         int ColorOffset = 6 * (int)Color;
 
         for (int i = ColorOffset; i < ColorOffset + 6; i++) {
-            NewOccupationBoard |= Bitboard[i];
+            newOccupationBoard |= Bitboard[i];
         }
 
-        return NewOccupationBoard;
+        return newOccupationBoard;
     }
     // --- Private Funcs ---
-    private static PieceId CalcPiece(ulong Bitmask, int Index) {
+    private static PieceId CalcPiece(ulong bitMask, int index) {
         // Gives The PieceId for the requested Tile
-        if ((Bitmask & 65535) != 0) {
-            if ((Bitmask & 255) != 0) {
-                return B_BACK_ROW[Index & 7]; // Black Pieces
+
+        if ((bitMask & 65535) != 0) {
+            // Is a Black Piece
+            if ((bitMask & 255) != 0) {
+                // Is a Black non Pawn
+                return B_BACK_ROW[index & 7];
             } else {
-                return PieceId.B_PAWN; // Black Pawns
+                // Is a Black Pawn
+                return PieceId.B_PAWN;
             }
-        } else if ((Bitmask & 18446462598732840960) != 0) {
-            if ((Bitmask & 18374686479671623680) != 0) {
-                return W_BACK_ROW[Index & 7]; // White Pieces
+        } else if ((bitMask & 18446462598732840960) != 0) {
+            // Is a White Piece
+            if ((bitMask & 18374686479671623680) != 0) {
+                // Is a White non Pawn
+                return W_BACK_ROW[index & 7];
             } else {
-                return PieceId.W_PAWN; // White Pawns
+                // Is a White Pawn
+                return PieceId.W_PAWN;
             }
         }
+
         return PieceId.None;
     }
 }

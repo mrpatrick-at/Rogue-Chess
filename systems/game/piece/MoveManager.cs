@@ -1,17 +1,22 @@
 using Godot;
 using Godot.Collections;
 using System;
+using System.Linq;
+using System.Numerics;
+
 
 using Chess.systems.math;
 using Chess.systems.game.consts;
-using Chess.systems.game.board;
+using Chess.systems.game.data;
 using Chess.systems.game.enums;
-using System.Numerics;
-using System.Linq;
+
+
 
 namespace Chess.systems.game.piece;
 
 public static partial class MoveManager {
+    // Handles everything needed to generate Piece moves
+
     // --- Private Vars ---
     private static readonly ulong[] KingMoves = PreCalcKingMoves();
     private static readonly ulong[] KnightMoves = PreCalcKnightMoves();
@@ -110,9 +115,9 @@ public static partial class MoveManager {
                 continue;
             }
 
-            PieceType pieceType = PieceManager.GetPieceType((PieceId)pieceId);
+            PieceType pieceType = DataManager.GetPieceType((PieceId)pieceId);
 
-            ulong[] pieceBitmasks = PieceManager.SplitPieceUlongintoBitmasks(pieceUlong);
+            ulong[] pieceBitmasks = DataManager.SplitPieceUlongintoBitmasks(pieceUlong);
 
             foreach (ulong bitMask in pieceBitmasks) {
                 // Loop for every Piece of this Type

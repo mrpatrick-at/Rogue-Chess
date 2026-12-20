@@ -29,21 +29,21 @@ uniform float PieceOffsets[64];
 //}
 
 vec4 GetSprite(int TileValue, vec2 SpriteUv) {
-    vec2 SpriteSize = vec2(1.0 / 6.0, 1.0 / 2.0);
+	vec2 SpriteSize = vec2(1.0 / 6.0, 1.0 / 2.0);
 
-    int SpriteX = TileValue % 6;
-    int SpriteY = TileValue / 6;
+	int SpriteX = TileValue % 6;
+	int SpriteY = TileValue / 6;
 
-    vec2 SpriteIndex = vec2(
-        float(SpriteX),
-        float(SpriteY)
-    );
+	vec2 SpriteIndex = vec2(
+		float(SpriteX),
+		float(SpriteY)
+	);
 
-    vec2 AtlasUv =
-        SpriteUv * SpriteSize +
-        SpriteIndex * SpriteSize;
+	vec2 AtlasUv =
+		SpriteUv * SpriteSize +
+		SpriteIndex * SpriteSize;
 
-    return texture(SpriteSheet, AtlasUv);
+	return texture(SpriteSheet, AtlasUv);
 }
 
 void fragment() {
