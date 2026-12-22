@@ -20,3 +20,15 @@ public readonly struct Tile {
         Check = 4,
     }
 }
+public readonly struct ConstUlongs {
+    public readonly struct White {
+        public static ulong King = 1152921504606846976UL;
+        public static ulong KingCastleLeft = 288230376151711744UL;
+        public static ulong KingCastleRight = 4611686018427387904;
+    }
+    public readonly struct Black {
+        public static ulong King = 16UL;
+        public static ulong KingCastleLeft = 4UL;
+        public static ulong KingCastleRight = 64UL;
+    }
+}

@@ -40,8 +40,8 @@ public partial class Renderer : Node2D {
     private Transform2D BoardTransform;
     // Tile Highlighting
     private int HoveredTile = -1;
-    private int[] RequestedTileStates = new int[64];
     private int[] TileStates = new int[64];
+    private int[] AssembledtileStates = new int[64];
     // --- Override Methods ---
     public override void _Ready() {
         ApplyGrid();
@@ -55,29 +55,31 @@ public partial class Renderer : Node2D {
     public override void _Process(double delta) {
     }
     // --- Public Methods ---
+    // * Tile Funcs
     public void SetHoveredTile(int newHoveredTile) {
-        // Sets the Hovered Tile and then converts and sends it to the Shader
-        if (HoveredTile >= 0) {
-            TileStates[HoveredTile] = RequestedTileStates[HoveredTile];
-            // TileStates[HoveredTile] = 0;
-
-        }
-
-        if (newHoveredTile >= 0) {
-            TileStates[newHoveredTile] = 1;
-        }
-
+        // Sets the Hovered Tile
         HoveredTile = newHoveredTile;
 
-        BoardLayer.SetShaderParameter("TileStates", TileStates);
+        AssembleTileStates();
     }
     public void SetTileStates(int[] newTileStates) {
-        RequestedTileStates = newTileStates;
+        // Sets the TileStates
+        TileStates = newTileStates;
 
-        // TileStates = RequestedTileStates;
-
-        BoardLayer.SetShaderParameter("TileStates", TileStates);
+        AssembleTileStates();
     }
+    public void AssembleTileStates() {
+        // Assembles Tile States and Sends it to the Shader
+
+        Array.Copy(TileStates, AssembledtileStates, 64);
+
+        if (HoveredTile != -1) {
+            AssembledtileStates[HoveredTile] = 1;
+        }
+
+        BoardLayer.SetShaderParameter("TileStates", AssembledtileStates);
+    }
+    // * Piece Funcs
     public void UpdatePiecePosistions(int[] PiecePosistions) {
         BoardLayer.SetShaderParameter("PiecePosistions", PiecePosistions);
     }

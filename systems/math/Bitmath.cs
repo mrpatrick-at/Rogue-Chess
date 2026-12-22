@@ -7,15 +7,17 @@ namespace Chess.systems.math;
 
 public static partial class Bitmath {
     // --- Public Funcs ---
-    public static int[] ConvertUlongIntoIntArray(ulong Bitboard, int TargetValue) {
+    public static int[] ConvertUlongIntoIntArray(ulong BitBoard, int TargetValue) {
         int[] tileStates = new int[64];
 
-        for (int i = 0; i < 64; i++) {
-            i += BitOperations.TrailingZeroCount(Bitboard >> i);
-            if (i >= 64) {
-                break;
-            }
-            tileStates[i] = TargetValue;
+        ulong cloneBitBoard = BitBoard;
+
+        while (cloneBitBoard != 0) {
+            int k = BitOperations.TrailingZeroCount(cloneBitBoard);
+            tileStates[k] = TargetValue;
+
+            // Remove the least significant set bit
+            cloneBitBoard &= cloneBitBoard - 1;
         }
 
         return tileStates;

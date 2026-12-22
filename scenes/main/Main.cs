@@ -101,7 +101,6 @@ public partial class Main : Node2D {
                 break;
 
             case Clicktype.Left:
-                // BoardManager.RemoveTileHighlight(TileStates, (int)TileHighlight.Selected);
                 OnLMB(MouseTileInt);
                 break;
 
@@ -148,6 +147,7 @@ public partial class Main : Node2D {
             if (moveBitmask != 0) {
                 ulong captureBitMask = moveBitmask;
 
+                // En Passant
                 if (gameData.EnPassantBitboard != 0 && selectedPiece.Type == PieceType.Pawn) {
                     // Check if Move was En Passant
                     ulong enPassantMask = gameData.TurnColor == TeamColor.White ? moveBitmask << 8 : moveBitmask >> 8;
@@ -158,13 +158,13 @@ public partial class Main : Node2D {
                     }
                 }
 
-                PieceId targetPieceId = DataManager.GetPieceId(captureBitMask, gameData.Bitboard);
-
-                MovePiece(selectedPiece.Id, selectedPiece.BitMask, moveBitmask, targetPieceId, captureBitMask);
-
-                // En Passant
                 gameData.EnPassantBitboard = 0UL;
 
+                PieceId targetPieceId = DataManager.GetPieceId(captureBitMask, gameData.Bitboard);
+
+                gameData.Bitboard = BoardManager.MovePiece(gameData.Bitboard, selectedPiece, moveBitmask, targetPieceId, captureBitMask);
+
+                // Special Moves
                 if (selectedPiece.Type == PieceType.Pawn) {
                     // FIX: Add Pawn Promotion
                     if ((selectedPiece.BitMask & 71776119061217280UL) != 0 || (selectedPiece.BitMask & 65280UL) != 0) {
@@ -176,23 +176,25 @@ public partial class Main : Node2D {
                     }
                 } else if (selectedPiece.Type == PieceType.King) {
                     if (gameData.TurnColor == TeamColor.White) {
-                        if ((gameData.CastlingBitboard & 1152921504606846976UL) != 0) {
+                        // Check if White castled
+                        if ((gameData.CastlingBitboard & ConstUlongs.White.King) != 0) {
                             // White King hasn't moved before
-                            if (captureBitMask == 288230376151711744UL) {
+                            if (captureBitMask == ConstUlongs.White.KingCastleLeft) {
                                 // White King castled left
                                 MovePiece(PieceId.W_ROOK, 72057594037927936UL, 576460752303423488UL, PieceId.None, 0UL);
-                            } else if (captureBitMask == 4611686018427387904) {
+                            } else if (captureBitMask == ConstUlongs.White.KingCastleRight) {
                                 // White King castled right
                                 MovePiece(PieceId.W_ROOK, 9223372036854775808UL, 2305843009213693952UL, PieceId.None, 0UL);
                             }
                         }
                     } else {
-                        if ((gameData.CastlingBitboard & 16) != 0) {
+                        // Check if Black castled
+                        if ((gameData.CastlingBitboard & ConstUlongs.Black.King) != 0) {
                             // Black King hasn't moved before
-                            if (captureBitMask == 4) {
+                            if (captureBitMask == ConstUlongs.Black.KingCastleLeft) {
                                 // Black King castled left
                                 MovePiece(PieceId.B_ROOK, 1UL, 8UL, PieceId.None, 0UL);
-                            } else if (captureBitMask == 64) {
+                            } else if (captureBitMask == ConstUlongs.Black.KingCastleRight) {
                                 // Black King castled right
                                 MovePiece(PieceId.B_ROOK, 128UL, 32UL, PieceId.None, 0UL);
                             }
@@ -210,8 +212,7 @@ public partial class Main : Node2D {
 
             // Unhighlight Possible Moves
             gameState = GameState.NoSelection;
-            // RendererObj.SetTileStates(new int[64]);
-            // BoardManager.RemoveTileHighlight(TileStates, (int)TileHighlight.Moves);
+            RendererObj.SetTileStates(new int[64]);
         }
 
         UpdateShaderData();
@@ -261,6 +262,8 @@ public partial class Main : Node2D {
         if (gameState == GameState.NoSelection) {
             // Update Piece Array for Shader
             for (int i = 0; i < 64; i++) {
+                // ulong bitMask = Bitmath.GetBitmask(i);
+
                 PieceId pieceId = DataManager.GetPieceId(Bitmath.GetBitmask(i), gameData.Bitboard);
 
                 PiecePositions[i] = (int)pieceId;
@@ -269,14 +272,7 @@ public partial class Main : Node2D {
             RendererObj.UpdatePiecePosistions(PiecePositions);
 
         } else if (gameState == GameState.PieceSelected) {
-            int[] tileStates = new int[64];
-            for (int i = 0; i < 64; i++) {
-                i += BitOperations.TrailingZeroCount(selectedPiece.Moves >> i);
-                if (i >= 64) {
-                    break;
-                }
-                tileStates[i] = (int)TileHighlight.Moves;
-            }
+            int[] tileStates = Bitmath.ConvertUlongIntoIntArray(selectedPiece.Moves, (int)TileHighlight.Moves);
             RendererObj.SetTileStates(tileStates);
         }
     }
