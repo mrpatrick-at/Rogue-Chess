@@ -155,52 +155,50 @@ public partial class Main : Node2D {
                     if ((enPassantMask & gameData.EnPassantBitboard) != 0) {
                         // Move was En Passant
                         captureBitMask = enPassantMask;
+
+                        gameData.EnPassantBitboard = 0UL;
                     }
                 }
-
-                gameData.EnPassantBitboard = 0UL;
-
-                PieceId targetPieceId = DataManager.GetPieceId(captureBitMask, gameData.Bitboard);
-
-                gameData.Bitboard = BoardManager.MovePiece(gameData.Bitboard, selectedPiece, moveBitmask, targetPieceId, captureBitMask);
 
                 // Special Moves
                 if (selectedPiece.Type == PieceType.Pawn) {
                     // FIX: Add Pawn Promotion
-                    if ((selectedPiece.BitMask & 71776119061217280UL) != 0 || (selectedPiece.BitMask & 65280UL) != 0) {
+                    Consts.EnPassantConsts enPassantConsts = gameData.TurnColor == TeamColor.White ? Consts.EnPassantWhite : Consts.EnPassantBlack;
+                    ulong enPassantMask = gameData.TurnColor == TeamColor.White ? moveBitmask << 8 : moveBitmask >> 8;
+
+                    if ((enPassantMask & gameData.EnPassantBitboard) != 0) {
+                        // # En Passant capturing
+                        // Move was En Passant
+                        captureBitMask = enPassantMask;
+
+                        gameData.EnPassantBitboard = 0UL;
+                    } else if ((selectedPiece.BitMask & enPassantConsts.PawnHomeRow) != 0) {
+                        // # En Passant marking
                         // selectedPiece was in Starting Pos
-                        if ((moveBitmask & 1095216660480UL) != 0 || (moveBitmask & 4278190080UL) != 0) {
+                        if ((moveBitmask & enPassantConsts.PawnDoubleMoveRow) != 0) {
                             // Pawn moved 2 Squares. Mark as En Passant-able
                             gameData.EnPassantBitboard = moveBitmask;
                         }
                     }
                 } else if (selectedPiece.Type == PieceType.King) {
-                    if (gameData.TurnColor == TeamColor.White) {
-                        // Check if White castled
-                        if ((gameData.CastlingBitboard & ConstUlongs.White.King) != 0) {
-                            // White King hasn't moved before
-                            if (captureBitMask == ConstUlongs.White.KingCastleLeft) {
-                                // White King castled left
-                                MovePiece(PieceId.W_ROOK, 72057594037927936UL, 576460752303423488UL, PieceId.None, 0UL);
-                            } else if (captureBitMask == ConstUlongs.White.KingCastleRight) {
-                                // White King castled right
-                                MovePiece(PieceId.W_ROOK, 9223372036854775808UL, 2305843009213693952UL, PieceId.None, 0UL);
-                            }
-                        }
-                    } else {
-                        // Check if Black castled
-                        if ((gameData.CastlingBitboard & ConstUlongs.Black.King) != 0) {
-                            // Black King hasn't moved before
-                            if (captureBitMask == ConstUlongs.Black.KingCastleLeft) {
-                                // Black King castled left
-                                MovePiece(PieceId.B_ROOK, 1UL, 8UL, PieceId.None, 0UL);
-                            } else if (captureBitMask == ConstUlongs.Black.KingCastleRight) {
-                                // Black King castled right
-                                MovePiece(PieceId.B_ROOK, 128UL, 32UL, PieceId.None, 0UL);
-                            }
+                    // # Castling
+                    Consts.CastlingConsts castlingConsts = gameData.TurnColor == TeamColor.White ? Consts.CastlingWhite : Consts.CastlingBlack;
+
+                    if ((gameData.CastlingBitboard & castlingConsts.King) != 0) {
+                        // King hasn't moved before
+                        if (captureBitMask == castlingConsts.KingCastleLeft) {
+                            // King castled left
+                            MovePiece(castlingConsts.RookId, castlingConsts.LeftRook, castlingConsts.LeftRookCastle, PieceId.None, 0UL);
+                        } else if (captureBitMask == castlingConsts.KingCastleRight) {
+                            // King castled right
+                            MovePiece(castlingConsts.RookId, castlingConsts.RightRook, castlingConsts.RightRookCastle, PieceId.None, 0UL);
                         }
                     }
                 }
+
+                PieceId targetPieceId = DataManager.GetPieceId(captureBitMask, gameData.Bitboard);
+
+                gameData.Bitboard = BoardManager.MovePiece(gameData.Bitboard, selectedPiece, moveBitmask, targetPieceId, captureBitMask);
 
                 // If Piece in CastlingBitboard, remove it from CastlingBitboard
                 gameData.CastlingBitboard &= ~selectedPiece.BitMask;
