@@ -19,17 +19,18 @@ public static class BoardManager {
     // --- Public Funcs ---
     // --- Public Funcs ---
     // * Piece Movement
-    public static ulong[] MovePiece(ulong[] Bitboard, SelectedPiece selectedPiece, ulong targetBitmask, PieceId targetPieceId, ulong captureBitMask) {
-        // Moves the given Piece to the given Tile
+
+    public static ulong[] MovePiece(ulong[] Bitboard, PieceId pieceId, PieceId afterMovePieceId, ulong pieceBitMask, ulong moveBitmask, PieceId targetPieceId, ulong targetBitmask) {
+        // Captures the targetPiece, then Moves the selectedPiece to the given Tile
 
         // Capture Piece
         if (targetPieceId != PieceId.None) {
-            Bitboard[(int)targetPieceId] &= ~captureBitMask;
+            Bitboard[(int)targetPieceId] &= ~targetBitmask;
         }
 
         // Move Piece
-        Bitboard[(int)selectedPiece.Id] &= ~selectedPiece.BitMask;
-        Bitboard[(int)selectedPiece.Id] |= targetBitmask;
+        Bitboard[(int)pieceId] &= ~pieceBitMask;
+        Bitboard[(int)afterMovePieceId] |= moveBitmask;
 
         return Bitboard;
     }

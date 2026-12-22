@@ -143,33 +143,20 @@ public partial class Main : Node2D {
         } else {
             // Try to Move Piece
             ulong moveBitmask = bitMask & selectedPiece.Moves;
+            PieceId afterMovePieceId = selectedPiece.Id;
 
             if (moveBitmask != 0) {
-                ulong captureBitMask = moveBitmask;
+                ulong targetBitMask = moveBitmask;
 
-                // En Passant
-                if (gameData.EnPassantBitboard != 0 && selectedPiece.Type == PieceType.Pawn) {
-                    // Check if Move was En Passant
-                    ulong enPassantMask = gameData.TurnColor == TeamColor.White ? moveBitmask << 8 : moveBitmask >> 8;
-
-                    if ((enPassantMask & gameData.EnPassantBitboard) != 0) {
-                        // Move was En Passant
-                        captureBitMask = enPassantMask;
-
-                        gameData.EnPassantBitboard = 0UL;
-                    }
-                }
-
-                // Special Moves
                 if (selectedPiece.Type == PieceType.Pawn) {
-                    // FIX: Add Pawn Promotion
                     Consts.EnPassantConsts enPassantConsts = gameData.TurnColor == TeamColor.White ? Consts.EnPassantWhite : Consts.EnPassantBlack;
+
+                    // # En Passant capturing
                     ulong enPassantMask = gameData.TurnColor == TeamColor.White ? moveBitmask << 8 : moveBitmask >> 8;
 
                     if ((enPassantMask & gameData.EnPassantBitboard) != 0) {
-                        // # En Passant capturing
                         // Move was En Passant
-                        captureBitMask = enPassantMask;
+                        targetBitMask = enPassantMask;
 
                         gameData.EnPassantBitboard = 0UL;
                     } else if ((selectedPiece.BitMask & enPassantConsts.PawnHomeRow) != 0) {
@@ -179,6 +166,9 @@ public partial class Main : Node2D {
                             // Pawn moved 2 Squares. Mark as En Passant-able
                             gameData.EnPassantBitboard = moveBitmask;
                         }
+                    } else if ((moveBitmask & 18374686479671623680UL) != 0 || (moveBitmask & 255) != 0) {
+                        // # Pawn Promoting
+                        afterMovePieceId = gameData.TurnColor == TeamColor.White ? PieceId.W_QUEEN : PieceId.B_QUEEN;
                     }
                 } else if (selectedPiece.Type == PieceType.King) {
                     // # Castling
@@ -186,19 +176,19 @@ public partial class Main : Node2D {
 
                     if ((gameData.CastlingBitboard & castlingConsts.King) != 0) {
                         // King hasn't moved before
-                        if (captureBitMask == castlingConsts.KingCastleLeft) {
+                        if (targetBitMask == castlingConsts.KingCastleLeft) {
                             // King castled left
                             MovePiece(castlingConsts.RookId, castlingConsts.LeftRook, castlingConsts.LeftRookCastle, PieceId.None, 0UL);
-                        } else if (captureBitMask == castlingConsts.KingCastleRight) {
+                        } else if (targetBitMask == castlingConsts.KingCastleRight) {
                             // King castled right
                             MovePiece(castlingConsts.RookId, castlingConsts.RightRook, castlingConsts.RightRookCastle, PieceId.None, 0UL);
                         }
                     }
                 }
 
-                PieceId targetPieceId = DataManager.GetPieceId(captureBitMask, gameData.Bitboard);
+                PieceId targetPieceId = DataManager.GetPieceId(targetBitMask, gameData.Bitboard);
 
-                gameData.Bitboard = BoardManager.MovePiece(gameData.Bitboard, selectedPiece, moveBitmask, targetPieceId, captureBitMask);
+                gameData.Bitboard = BoardManager.MovePiece(gameData.Bitboard, selectedPiece.Id, afterMovePieceId, selectedPiece.BitMask, moveBitmask, targetPieceId, targetBitMask);
 
                 // If Piece in CastlingBitboard, remove it from CastlingBitboard
                 gameData.CastlingBitboard &= ~selectedPiece.BitMask;
@@ -228,17 +218,17 @@ public partial class Main : Node2D {
 
         selectedPiece = new(tileInt, pieceId, DataManager.GetPieceType(pieceId), gameData.PieceMoves[tileInt], bitMask);
     }
-    private void MovePiece(PieceId pieceId, ulong pieceBitMask, ulong targetBitmask, PieceId targetPieceId, ulong captureBitMask) {
+    private void MovePiece(PieceId pieceId, ulong pieceBitMask, ulong moveBitmask, PieceId targetPieceId, ulong targetBitMask) {
         // Moves the given Piece to the given Tile
 
         // Capture Piece
         if (targetPieceId != PieceId.None) {
-            gameData.Bitboard[(int)targetPieceId] &= ~captureBitMask;
+            gameData.Bitboard[(int)targetPieceId] &= ~targetBitMask;
         }
 
         // Move Piece
         gameData.Bitboard[(int)pieceId] &= ~pieceBitMask;
-        gameData.Bitboard[(int)pieceId] |= targetBitmask;
+        gameData.Bitboard[(int)pieceId] |= moveBitmask;
     }
 
     // * Gamestate Funcs
