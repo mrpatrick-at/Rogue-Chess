@@ -48,62 +48,67 @@ vec4 GetSprite(int PieceId, vec2 SpriteUv) {
 
 void fragment() {
 	// Board Coordinates
-	vec2 BoardUv = UV * float(BoardSize);
+	vec2 BoardUv = UV * float(9);
 	
-	vec2 GridPos = floor(BoardUv);
-	//vec2 GridPos = floor(BoardUv) - vec2(1);
-	
-	//if(GridPos.x == -1. || GridPos.y == -1. || GridPos.x == 8. || GridPos.y == 8.) {
-	//	
-	// COLOR = BoardEdgeColor;
-	//
-	//} else {
-	
-	// Coordinates within the current cell
-	vec2 LocalUv = fract(BoardUv);
-	
-	// Array Index
+	vec2 GridPos = floor(BoardUv - 0.5);
+	vec2 LocalUv = fract(BoardUv - 0.5);
 	int ArrayIndex = int(GridPos.x + GridPos.y * 8.0);
 	
-	// --- Checkerboard Pattern ---
-	float IsDarkTile = mod(GridPos.x + GridPos.y, 2.0);
+	vec4 FinalColor;
+	//vec2 GridPos = floor(BoardUv) - vec2(1);
 	
-	vec4 FinalColor = mix(BrightTileColor, DarkTileColor, IsDarkTile);
-	
-	// --- Tile Overlay ---
-	int CurrentState = TileStates[ArrayIndex];
-	vec4 OverlayColor = OverlayColors[CurrentState];
-	
-	FinalColor = mix(FinalColor, OverlayColor, OverlayColor.a);
-	
-	
-	// --- Piece Sprite ---
-	int PieceId = PiecePosistions[ArrayIndex];
-	
-	if (PieceId >= 0) {
-		// Tile is Occupied
+	if(GridPos.x == -1. || GridPos.x == 8. || GridPos.y == 8.) {
 		
-		vec2 SpriteUv = vec2(LocalUv.x, (LocalUv.y + 
-		(1. + PieceOffsets[ArrayIndex]) // Vertical Default offset + Hover offset (max 2)
-		 / 16.) // Divided by Vert Pixels in the Tile
-		 * 0.5	// Times 0.5 cuz 1 Piece Sprite is 2 Tiles Large
-		 + 0.5); // Plus 0.5 to Display the bottom half of the Piece
+		FinalColor = BoardEdgeColor;
 		
-		vec4 PieceColor = GetSprite(PieceId, SpriteUv);
-		FinalColor = mix(FinalColor, PieceColor, PieceColor.a);
-	}
-	
-	// Overlapping Piece from Below
-	
-	if (GridPos.y < 7.0) {
-		int BelowArrayIndex = ArrayIndex + 8;
-		int BelowPieceId = PiecePosistions[BelowArrayIndex];
-		
-		if (BelowPieceId >= 0) {
-			vec2 BelowSpriteUv = vec2(LocalUv.x, (LocalUv.y + (1. + PieceOffsets[BelowArrayIndex]) / 16.) * 0.5);
+	} else {
+		if (GridPos.y == -1.) {
 			
-			vec4 PieceColor = GetSprite(BelowPieceId, BelowSpriteUv);
+			FinalColor = BoardEdgeColor;
+			
+		} else {
+		
+		// --- Checkerboard Pattern ---
+		float IsDarkTile = mod(GridPos.x + GridPos.y, 2.0);
+		
+		FinalColor = mix(BrightTileColor, DarkTileColor, IsDarkTile);
+		
+		// --- Tile Overlay ---
+		int CurrentState = TileStates[ArrayIndex];
+		vec4 OverlayColor = OverlayColors[CurrentState];
+		
+		FinalColor = mix(FinalColor, OverlayColor, OverlayColor.a);
+		
+		
+		// --- Piece Sprite ---
+		int PieceId = PiecePosistions[ArrayIndex];
+		
+		if (PieceId >= 0) {
+			// Tile is Occupied
+			
+			vec2 SpriteUv = vec2(LocalUv.x, (LocalUv.y + 
+			(1. + PieceOffsets[ArrayIndex]) // Vertical Default offset + Hover offset (max 2)
+			 / 16.) // Divided by Vert Pixels in the Tile
+			 * 0.5 // Times 0.5 cuz 1 Piece Sprite is 2 Tiles Large
+			 + 0.5); // Plus 0.5 to Display the bottom half of the Piece
+			
+			vec4 PieceColor = GetSprite(PieceId, SpriteUv);
 			FinalColor = mix(FinalColor, PieceColor, PieceColor.a);
+			}
+		}
+		
+		// --- Below Piece Sprite ---
+		
+		if (GridPos.y < 7.0) {
+			int BelowArrayIndex = ArrayIndex + 8;
+			int BelowPieceId = PiecePosistions[BelowArrayIndex];
+			
+			if (BelowPieceId >= 0) {
+				vec2 BelowSpriteUv = vec2(LocalUv.x, (LocalUv.y + (1. + PieceOffsets[BelowArrayIndex]) / 16.) * 0.5);
+				
+				vec4 PieceColor = GetSprite(BelowPieceId, BelowSpriteUv);
+				FinalColor = mix(FinalColor, PieceColor, PieceColor.a);
+			}
 		}
 	}
 	

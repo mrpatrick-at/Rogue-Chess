@@ -92,7 +92,7 @@ public partial class Renderer : Node2D {
     private void Setup() {
         // * Setup Subviewport
         subViewport = new SubViewport {
-            Size = Consts.BoardPixelSize,
+            Size = new Vector2I(288, 288),
             RenderTargetUpdateMode = SubViewport.UpdateMode.Always
         };
 
