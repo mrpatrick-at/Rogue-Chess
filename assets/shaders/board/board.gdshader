@@ -1,7 +1,8 @@
 shader_type canvas_item;
 
-// --- Board Vars ---
-uniform int BoardSize = 8;
+// --- Consts ---
+const int BoardSize = 8;
+const vec2 SpriteSize = vec2(1.0 / 6.0, 1.0 / 2.0);
 
 // --- Spritesheet ---
 uniform sampler2D SpriteSheet : filter_nearest;
@@ -9,6 +10,7 @@ uniform sampler2D SpriteSheet : filter_nearest;
 // --- Color Vars ---
 uniform vec4 BrightTileColor = vec4(1, 1, 1, 1);
 uniform vec4 DarkTileColor = vec4(0, 0, 0, 1);
+uniform vec4 BoardEdgeColor = vec4(0, 0, 0, 1);
 
 const vec4 OverlayColors[5] = vec4[5](
 	vec4(0.0, 0.0, 0.0, 0.0), // None
@@ -29,15 +31,12 @@ uniform int TileStates[64];
 	//VERTEX.y *= -1.;
 //}
 
-vec4 GetSprite(int TileValue, vec2 SpriteUv) {
-	vec2 SpriteSize = vec2(1.0 / 6.0, 1.0 / 2.0);
-
-	int SpriteX = TileValue % 6;
-	int SpriteY = TileValue / 6;
-
+vec4 GetSprite(int PieceId, vec2 SpriteUv) {
+	
+	
 	vec2 SpriteIndex = vec2(
-		float(SpriteX),
-		float(SpriteY)
+		float(PieceId % 6), // Piece Type
+		float(PieceId / 6) // Piece Color
 	);
 
 	vec2 AtlasUv =
@@ -50,7 +49,15 @@ vec4 GetSprite(int TileValue, vec2 SpriteUv) {
 void fragment() {
 	// Board Coordinates
 	vec2 BoardUv = UV * float(BoardSize);
+	
 	vec2 GridPos = floor(BoardUv);
+	//vec2 GridPos = floor(BoardUv) - vec2(1);
+	
+	//if(GridPos.x == -1. || GridPos.y == -1. || GridPos.x == 8. || GridPos.y == 8.) {
+	//	
+	// COLOR = BoardEdgeColor;
+	//
+	//} else {
 	
 	// Coordinates within the current cell
 	vec2 LocalUv = fract(BoardUv);
@@ -69,13 +76,20 @@ void fragment() {
 	
 	FinalColor = mix(FinalColor, OverlayColor, OverlayColor.a);
 	
-	// --- Piece Sprite ---
-	int PieceIndex = PiecePosistions[ArrayIndex];
-	vec2 PieceUv = vec2(LocalUv.x, (LocalUv.y + (1. + PieceOffsets[ArrayIndex]) / 16.) * 0.5 + 0.5) ;
 	
-	// Main Piece on Cell
-	if (PieceIndex >= 0 && PieceIndex < 12) {
-		vec4 PieceColor = GetSprite(PieceIndex, PieceUv);
+	// --- Piece Sprite ---
+	int PieceId = PiecePosistions[ArrayIndex];
+	
+	if (PieceId >= 0) {
+		// Tile is Occupied
+		
+		vec2 SpriteUv = vec2(LocalUv.x, (LocalUv.y + 
+		(1. + PieceOffsets[ArrayIndex]) // Vertical Default offset + Hover offset (max 2)
+		 / 16.) // Divided by Vert Pixels in the Tile
+		 * 0.5	// Times 0.5 cuz 1 Piece Sprite is 2 Tiles Large
+		 + 0.5); // Plus 0.5 to Display the bottom half of the Piece
+		
+		vec4 PieceColor = GetSprite(PieceId, SpriteUv);
 		FinalColor = mix(FinalColor, PieceColor, PieceColor.a);
 	}
 	
@@ -83,12 +97,12 @@ void fragment() {
 	
 	if (GridPos.y < 7.0) {
 		int BelowArrayIndex = ArrayIndex + 8;
-		int BelowPiece = PiecePosistions[BelowArrayIndex];
+		int BelowPieceId = PiecePosistions[BelowArrayIndex];
 		
-		if (BelowPiece >= 0 && BelowPiece < 12) {
-			vec2 BelowPieceUv = vec2(LocalUv.x, (LocalUv.y + (1. + PieceOffsets[BelowArrayIndex]) / 16.) * 0.5);
+		if (BelowPieceId >= 0) {
+			vec2 BelowSpriteUv = vec2(LocalUv.x, (LocalUv.y + (1. + PieceOffsets[BelowArrayIndex]) / 16.) * 0.5);
 			
-			vec4 PieceColor = GetSprite(BelowPiece, BelowPieceUv);
+			vec4 PieceColor = GetSprite(BelowPieceId, BelowSpriteUv);
 			FinalColor = mix(FinalColor, PieceColor, PieceColor.a);
 		}
 	}

@@ -33,18 +33,20 @@ public partial class Renderer : Node2D {
     public int SizeMult = 8;
     // --- Private Vars ---
     private Rid SpriteSheet;
-    // Layers
+    // * Obj Vars
+    private SubViewport subViewport;
     private ShaderLayer BoardLayer;
-    // Layer Vars
+    private DisplayLayer displayLayer;
+    // * Layer Vars
     private Rect2 RenderRect;
     private Transform2D BoardTransform;
-    // Tile Highlighting
+    // * Tile Highlighting
     private int HoveredTile = -1;
     private int[] TileStates = new int[64];
     private int[] AssembledtileStates = new int[64];
     // --- Override Methods ---
     public override void _Ready() {
-        ApplyGrid();
+        Setup();
     }
     public override void _ExitTree() {
         base._ExitTree();
@@ -87,26 +89,28 @@ public partial class Renderer : Node2D {
         BoardLayer.SetShaderParameter("PieceOffsets", PieceOffsets);
     }
     // --- Private Methods ---
-    private void ApplyGrid() {
-        Vector2 ScreenSize = GetViewportRect().Size;
-        Vector2 RenderSize = Consts.BoardPixelSize;
+    private void Setup() {
+        // * Setup Subviewport
+        subViewport = new SubViewport {
+            Size = Consts.BoardPixelSize,
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Always
+        };
 
-        RenderRect = new Rect2(Vector2.Zero, RenderSize);
-        BoardTransform = new(new Vector2(SizeMult, 0), new Vector2(0, SizeMult), ScreenSize / 2 - RenderSize * SizeMult / 2);
-        // BoardTransform = new();
+        this.AddChild(subViewport);
 
-        // Make Grid Layer
+        // * Setup Shader Layer
+
         Shader GridShader = GD.Load<Shader>(BoardShaderPath);
 
-        SpriteSheet = GD.Load<Texture2D>(SpriteSheetPath).GetRid();
-
         BoardLayer = new ShaderLayer(
-            this,
+            subViewport,
             GridShader,
-            RenderRect,
-            BoardTransform,
+            new Rect2(Vector2.Zero, Consts.BoardPixelSize),
+            Transform2D.Identity,
             0
         );
+
+        SpriteSheet = GD.Load<Texture2D>(SpriteSheetPath).GetRid();
 
         BoardLayer.SetShaderParameter("BoardSize", 8);
 
@@ -114,6 +118,22 @@ public partial class Renderer : Node2D {
         BoardLayer.SetShaderParameter("DarkTileColor", new Godot.Vector4(0, 0, 0, 1));
 
         BoardLayer.SetShaderParameter("SpriteSheet", SpriteSheet);
+
+        // * Make Display Layer
+
+        Vector2 ScreenSize = GetViewportRect().Size;
+        Vector2 RenderSize = Consts.BoardPixelSize;
+
+        RenderRect = new Rect2(Vector2.Zero, RenderSize);
+        BoardTransform = new(new Vector2(SizeMult, 0), new Vector2(0, SizeMult), ScreenSize / 2 - RenderSize * SizeMult / 2);
+
+        DisplayLayer displayLayer = new DisplayLayer(
+            this,
+            subViewport,
+            RenderRect,
+            BoardTransform,
+            0
+        );
 
         // Make Snake Layer
         // Shader SnakeShader = GD.Load<Shader>(SnakeShaderPath);
