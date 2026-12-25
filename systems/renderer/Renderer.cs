@@ -90,23 +90,29 @@ public partial class Renderer : Node2D {
     }
     // --- Private Methods ---
     private void Setup() {
-        // * Setup Subviewport
-        subViewport = new SubViewport {
-            Size = new Vector2I(288, 288),
-            RenderTargetUpdateMode = SubViewport.UpdateMode.Always
-        };
+        // // * Setup Subviewport
+        // subViewport = new SubViewport {
+        //     Size = Consts.BoardPixelSize,
+        //     RenderTargetUpdateMode = SubViewport.UpdateMode.Always
+        // };
 
-        this.AddChild(subViewport);
+        // this.AddChild(subViewport);
 
         // * Setup Shader Layer
+
+        Vector2 ScreenSize = GetViewportRect().Size;
+        Vector2 RenderSize = Consts.BoardPixelSize;
+
+        RenderRect = new Rect2(Vector2.Zero, RenderSize);
+        BoardTransform = new(new Vector2(SizeMult, 0), new Vector2(0, SizeMult), ScreenSize / 2 - RenderSize * SizeMult / 2);
 
         Shader GridShader = GD.Load<Shader>(BoardShaderPath);
 
         BoardLayer = new ShaderLayer(
-            subViewport,
+            this,
             GridShader,
-            new Rect2(Vector2.Zero, Consts.BoardPixelSize),
-            Transform2D.Identity,
+            RenderRect,
+            BoardTransform,
             0
         );
 
@@ -119,39 +125,21 @@ public partial class Renderer : Node2D {
 
         BoardLayer.SetShaderParameter("SpriteSheet", SpriteSheet);
 
-        // * Make Display Layer
+        // // * Make Display Layer
 
-        Vector2 ScreenSize = GetViewportRect().Size;
-        Vector2 RenderSize = Consts.BoardPixelSize;
+        // Vector2 ScreenSize = GetViewportRect().Size;
+        // Vector2 RenderSize = Consts.BoardPixelSize;
 
-        RenderRect = new Rect2(Vector2.Zero, RenderSize);
-        BoardTransform = new(new Vector2(SizeMult, 0), new Vector2(0, SizeMult), ScreenSize / 2 - RenderSize * SizeMult / 2);
+        // RenderRect = new Rect2(Vector2.Zero, RenderSize);
+        // BoardTransform = new(new Vector2(SizeMult, 0), new Vector2(0, SizeMult), ScreenSize / 2 - RenderSize * SizeMult / 2);
 
-        DisplayLayer displayLayer = new DisplayLayer(
-            this,
-            subViewport,
-            RenderRect,
-            BoardTransform,
-            0
-        );
-
-        // Make Snake Layer
-        // Shader SnakeShader = GD.Load<Shader>(SnakeShaderPath);
-
-        // SnakeLayer = new ShaderLayer(
+        // DisplayLayer displayLayer = new DisplayLayer(
         //     this,
-        //     SnakeShader,
+        //     subViewport,
         //     RenderRect,
-        //     1
+        //     BoardTransform,
+        //     0
         // );
-
-        // SpriteSheet = GD.Load<Texture2D>(SpriteSheetPath).GetRid();
-        // SnakeLayer.SetShaderParameter("SpriteSheet", SpriteSheet);
-
-        // SnakeLayer.SetShaderParameter("GridSize", Consts.GridDimensions);
-        // SnakeLayer.SetShaderParameter("CellAmount", Consts.CellAmount);
-
-        // (ShaderMat as ShaderMaterial).SetShaderParameter("SpritePixelSize", Consts.SpritePixelSize);
     }
 }
 

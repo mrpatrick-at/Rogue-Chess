@@ -2,6 +2,7 @@ shader_type canvas_item;
 
 // --- Consts ---
 const int BoardSize = 8;
+const float BorderWidth = 0.5;
 const vec2 SpriteSize = vec2(1.0 / 6.0, 1.0 / 2.0);
 
 // --- Spritesheet ---
@@ -50,50 +51,53 @@ void fragment() {
 	// Board Coordinates
 	vec2 BoardUv = UV * float(9);
 	
-	vec2 GridPos = floor(BoardUv - 0.5);
-	vec2 LocalUv = fract(BoardUv - 0.5);
+	vec2 GridPos = floor(BoardUv - BorderWidth);
+	vec2 LocalUv = fract(BoardUv - BorderWidth);
 	int ArrayIndex = int(GridPos.x + GridPos.y * 8.0);
 	
 	vec4 FinalColor;
 	//vec2 GridPos = floor(BoardUv) - vec2(1);
 	
 	if(GridPos.x == -1. || GridPos.x == 8. || GridPos.y == 8.) {
+		// Left, Right and Bottom Edges. Color in then end
 		
 		FinalColor = BoardEdgeColor;
 		
 	} else {
 		if (GridPos.y == -1.) {
+			// Top Edge. Color in then skip to Below Piece Sprite
 			
 			FinalColor = BoardEdgeColor;
 			
 		} else {
-		
-		// --- Checkerboard Pattern ---
-		float IsDarkTile = mod(GridPos.x + GridPos.y, 2.0);
-		
-		FinalColor = mix(BrightTileColor, DarkTileColor, IsDarkTile);
-		
-		// --- Tile Overlay ---
-		int CurrentState = TileStates[ArrayIndex];
-		vec4 OverlayColor = OverlayColors[CurrentState];
-		
-		FinalColor = mix(FinalColor, OverlayColor, OverlayColor.a);
-		
-		
-		// --- Piece Sprite ---
-		int PieceId = PiecePosistions[ArrayIndex];
-		
+			// Inside Board. Color as normal
+			
+			// --- Checkerboard Pattern ---
+			float IsDarkTile = mod(GridPos.x + GridPos.y, 2.0);
+			
+			FinalColor = mix(BrightTileColor, DarkTileColor, IsDarkTile);
+			
+			// --- Tile Overlay ---
+			int CurrentState = TileStates[ArrayIndex];
+			vec4 OverlayColor = OverlayColors[CurrentState];
+			
+			FinalColor.rgb = mix(FinalColor.rgb, OverlayColor.rgb, OverlayColor.a);
+			
+			// --- Piece Sprite ---
+			int PieceId = PiecePosistions[ArrayIndex];
+			
 		if (PieceId >= 0) {
 			// Tile is Occupied
 			
-			vec2 SpriteUv = vec2(LocalUv.x, (LocalUv.y + 
+			vec2 SpriteUv = vec2(LocalUv.x, 
+			(LocalUv.y + 
 			(1. + PieceOffsets[ArrayIndex]) // Vertical Default offset + Hover offset (max 2)
-			 / 16.) // Divided by Vert Pixels in the Tile
-			 * 0.5 // Times 0.5 cuz 1 Piece Sprite is 2 Tiles Large
+			 / 32.) // Divided by Vert Pixels in the Tile
+			 * 0.5 // Times 0.5 to cut out a Tile sized area of the Piece, cuz 1 Piece Sprite is 2 Tiles Large
 			 + 0.5); // Plus 0.5 to Display the bottom half of the Piece
 			
 			vec4 PieceColor = GetSprite(PieceId, SpriteUv);
-			FinalColor = mix(FinalColor, PieceColor, PieceColor.a);
+			FinalColor.rgb = mix(FinalColor.rgb, PieceColor.rgb, PieceColor.a);
 			}
 		}
 		
@@ -104,10 +108,10 @@ void fragment() {
 			int BelowPieceId = PiecePosistions[BelowArrayIndex];
 			
 			if (BelowPieceId >= 0) {
-				vec2 BelowSpriteUv = vec2(LocalUv.x, (LocalUv.y + (1. + PieceOffsets[BelowArrayIndex]) / 16.) * 0.5);
+				vec2 BelowSpriteUv = vec2(LocalUv.x, (LocalUv.y + (1. + PieceOffsets[BelowArrayIndex]) / 32.) * 0.5);
 				
 				vec4 PieceColor = GetSprite(BelowPieceId, BelowSpriteUv);
-				FinalColor = mix(FinalColor, PieceColor, PieceColor.a);
+				FinalColor.rgb = mix(FinalColor.rgb, PieceColor.rgb, PieceColor.a);
 			}
 		}
 	}

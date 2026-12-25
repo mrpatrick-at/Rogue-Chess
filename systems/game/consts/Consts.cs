@@ -8,7 +8,7 @@ using System;
 namespace Chess.systems.game.consts;
 
 public readonly struct Consts {
-    public static readonly Vector2I BoardSize = new(8, 8);
+    public static readonly Vector2I BoardSize = new(8, 8); // 9 Cuz Border Takes up 0.5 of a Tile on each Side
     public static readonly Vector2I CellPixelSize = new(32, 32);
     public static readonly Vector2I BoardPixelSize = BoardSize * CellPixelSize;
     // * En Passant

@@ -10,7 +10,7 @@ public sealed class ShaderLayer {
 
     // Creation Func
     public ShaderLayer(
-        SubViewport Parent,
+        CanvasItem Parent,
         Shader LayerShader,
         Rect2 SizeRect,
         Transform2D Transform,
@@ -21,7 +21,7 @@ public sealed class ShaderLayer {
 
         RenderingServer.CanvasItemSetParent(
             Item,
-            Parent.FindWorld2D().Canvas
+            Parent.GetCanvasItem()
         );
 
         // Apply the Given Shader to the CanvasItem
